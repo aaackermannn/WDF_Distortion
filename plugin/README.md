@@ -2,7 +2,7 @@
 
 Real-time C++ port of the WDF model in [`../reference/Code`](../reference/Code), packaged as a VST3 / Standalone plugin with JUCE.
 
-**Status:** phase 3 — MVP plugin: the WDF clipping stage with Input and Output controls. Tested headless; the check in FL Studio is pending.
+**Status:** phase 3 done — MVP plugin: the WDF clipping stage with Input and Output controls. Tested headless and confirmed by ear in FL Studio.
 
 ## Building
 
@@ -81,7 +81,7 @@ Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 sam
 - [ ] Output level of the pedal (phase 4)
 - [ ] Oversampling (1x / 2x / 4x / 8x) to reduce aliasing
 - [x] Parameter smoothing, sample-rate independence
-- [ ] Listening check in FL Studio (phase 3, pending)
+- [x] Listening check in FL Studio (phase 3)
 - [x] Unit test: offline render must match the MATLAB reference within a set MSE (CTest, bit-identical to the Python port)
 
 ## Layout (planned)
