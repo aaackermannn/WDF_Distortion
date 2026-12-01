@@ -55,3 +55,25 @@ if(EXISTS "${WDF_PYTHON}")
              COMMAND "${WDF_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/../../analysis/pedal/freq_response.py" "${PEDAL_RESPONSE_CSV}")
     set_tests_properties(pedal_opamp_matches_analytic PROPERTIES FIXTURES_REQUIRED pedal_response)
 endif()
+
+# Phase 5: renders for the aliasing study (full processor, all oversampling factors).
+add_executable(pedal_aliasing_render render_aliasing.cpp "${PROJECT_SOURCE_DIR}/src/PluginProcessor.cpp")
+target_compile_definitions(pedal_aliasing_render PRIVATE
+    JucePlugin_Name="WDF Distortion+"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(pedal_aliasing_render PRIVATE
+    wdf_core
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
+set(PEDAL_ALIASING_DIR "${CMAKE_CURRENT_BINARY_DIR}/aliasing")
+file(MAKE_DIRECTORY "${PEDAL_ALIASING_DIR}")
+add_test(NAME pedal_aliasing_render COMMAND pedal_aliasing_render "${PEDAL_ALIASING_DIR}")
+set_tests_properties(pedal_aliasing_render PROPERTIES FIXTURES_SETUP pedal_aliasing)
+if(EXISTS "${WDF_PYTHON}")
+    add_test(NAME pedal_aliasing_decreases
+             COMMAND "${WDF_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/../../analysis/aliasing/aliasing.py" "${PEDAL_ALIASING_DIR}")
+    set_tests_properties(pedal_aliasing_decreases PROPERTIES FIXTURES_REQUIRED pedal_aliasing)
+endif()

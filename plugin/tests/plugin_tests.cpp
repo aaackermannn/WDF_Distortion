@@ -6,6 +6,7 @@
 //  * changes of Input, Distortion, Output and Diode do not click, at
 //    44.1 / 48 / 96 kHz and odd block sizes;
 //  * a hard gain step is detected by the same click metric (negative control);
+//  * oversampling: reported latency equals the real delay; switching factors;
 //  * blocks larger than announced, mono layout, state save / restore.
 
 #include "PluginProcessor.h"
@@ -102,10 +103,12 @@ static std::unique_ptr<WDFDistortionProcessor> makeProcessor (double fs, int blo
 
 static void testMatchesCore()
 {
-    // Default settings (Input 0 dB, Distortion 5, Output 7, Ge): the plugin must
-    // equal float(core(double(x))) exactly.
+    // Default settings (Input 0 dB, Distortion 5, Output 7, Ge) without
+    // oversampling: the plugin must equal float(core(double(x))) exactly.
     const double fs = 96000.0;
-    auto p = makeProcessor (fs, 512);
+    auto p = makeProcessor (fs, 512, [] (WDFDistortionProcessor& proc) {
+        setParam (proc, WDFDistortionProcessor::kOversamplingId, 0.0f); // 1x
+    });
     const auto y = run (*p, fs, 512, 0.5, 440.0, 0.2, {});
 
     pedal::DistortionPlus core;
@@ -269,6 +272,7 @@ static void testHostQuirks()
         setParam (a, WDFDistortionProcessor::kDistortionId, 8.25f);
         setParam (a, WDFDistortionProcessor::kOutputId, 3.5f);
         setParam (a, WDFDistortionProcessor::kDiodeId, 0.0f);
+        setParam (a, WDFDistortionProcessor::kOversamplingId, 3.0f);
         juce::MemoryBlock state;
         a.getStateInformation (state);
 
@@ -279,12 +283,80 @@ static void testHostQuirks()
         CHECK (std::abs (value (WDFDistortionProcessor::kDistortionId) - 8.25f) < 1e-4f);
         CHECK (std::abs (value (WDFDistortionProcessor::kOutputId) - 3.5f) < 1e-4f);
         CHECK (value (WDFDistortionProcessor::kDiodeId) == 0.0f);
+        CHECK (value (WDFDistortionProcessor::kOversamplingId) == 3.0f);
     }
 
-    // No latency.
+    // No latency without oversampling.
     {
-        auto p = makeProcessor (44100.0, 128);
+        auto p = makeProcessor (44100.0, 128, [] (WDFDistortionProcessor& proc) {
+            setParam (proc, WDFDistortionProcessor::kOversamplingId, 0.0f);
+        });
         CHECK (p->getLatencySamples() == 0);
+    }
+}
+
+static void testOversampling()
+{
+    const double fs = 48000.0;
+    auto linearSettings = [] (int osIndex) {
+        return [osIndex] (WDFDistortionProcessor& proc) {
+            setParam (proc, WDFDistortionProcessor::kDistortionId, 0.0f);
+            setParam (proc, WDFDistortionProcessor::kOutputId, 10.0f);
+            setParam (proc, WDFDistortionProcessor::kDiodeId, 0.0f);
+            setParam (proc, WDFDistortionProcessor::kOversamplingId, static_cast<float> (osIndex));
+        };
+    };
+
+    // Reference: 1x, linear region (2 mV, 1 kHz).
+    auto p1 = makeProcessor (fs, 512, linearSettings (0));
+    CHECK (p1->getLatencySamples() == 0);
+    const auto y1 = run (*p1, fs, 512, 0.5, 1000.0, 0.002, {});
+    float peak = 0.0f;
+    for (size_t n = y1.size() / 2; n < y1.size(); ++n)
+        peak = std::max (peak, std::abs (y1[n]));
+
+    for (int idx = 1; idx < WDFDistortionProcessor::kNumOversamplingChoices; ++idx)
+    {
+        auto p = makeProcessor (fs, 512, linearSettings (idx));
+        const int latency = p->getLatencySamples();
+        const auto y = run (*p, fs, 512, 0.5, 1000.0, 0.002, {});
+
+        // The reported latency must be the real delay: y[n + latency] ~ y1[n].
+        double maxDiff = 0.0;
+        for (size_t n = y1.size() / 2; n + size_t (latency) < y.size(); ++n)
+            maxDiff = std::max (maxDiff, static_cast<double> (std::abs (y[n + size_t (latency)] - y1[n])));
+        std::printf ("oversampling %dx: latency %d samples, max |aligned diff| / peak = %.2e\n",
+                     1 << idx, latency, maxDiff / peak);
+        CHECK (latency > 0);
+        CHECK (maxDiff < 0.01 * peak);
+    }
+
+    // Switching the factor while playing: finite output, latency follows.
+    {
+        auto p = makeProcessor (fs, 256);
+        const auto y = run (*p, fs, 256, 1.0, 220.0, 0.1, [&] (int s) {
+            if (s == 256 * 40)
+                setParam (*p, WDFDistortionProcessor::kOversamplingId, 3.0f);
+            if (s == 256 * 120)
+                setParam (*p, WDFDistortionProcessor::kOversamplingId, 0.0f);
+        });
+        bool finite = true;
+        for (float v : y)
+            finite = finite && std::isfinite (v);
+        CHECK (finite);
+        CHECK (p->getLatencySamples() == 0);
+    }
+
+    // 8x with blocks much larger than announced.
+    {
+        auto p = makeProcessor (fs, 64, [] (WDFDistortionProcessor& proc) {
+            setParam (proc, WDFDistortionProcessor::kOversamplingId, 3.0f);
+        });
+        const auto y = run (*p, fs, 2048, 0.3, 220.0, 0.5, {});
+        bool finite = true;
+        for (float v : y)
+            finite = finite && std::isfinite (v);
+        CHECK (finite);
     }
 }
 
@@ -295,6 +367,7 @@ int main()
     testMatchesCore();
     testNoClicks();
     testNegativeControl();
+    testOversampling();
     testHostQuirks();
 
     std::printf ("%d checks, %d failures\n", gChecks, gFailures);

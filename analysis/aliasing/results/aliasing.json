@@ -1,0 +1,82 @@
+{
+  "si_1x": {
+    "harmonic_power_dbfs": 0.2675406091337992,
+    "aliasing_dbc": -17.14719694113394,
+    "aliasing_below_f0_dbc": -27.503032803014445,
+    "strongest_alias_dbc": -21.45651148549003,
+    "strongest_alias_hz": 20019,
+    "latency_samples": 0,
+    "cpu_percent_realtime": 1.0747,
+    "ns_per_sample_per_channel": 111.9
+  },
+  "si_2x": {
+    "harmonic_power_dbfs": 0.23038029092735254,
+    "aliasing_dbc": -34.588821533403696,
+    "aliasing_below_f0_dbc": -46.41846315148509,
+    "strongest_alias_dbc": -39.035989369305206,
+    "strongest_alias_hz": 18275,
+    "latency_samples": 49,
+    "cpu_percent_realtime": 2.7064,
+    "ns_per_sample_per_channel": 281.9
+  },
+  "si_4x": {
+    "harmonic_power_dbfs": 0.25669229690451445,
+    "aliasing_dbc": -47.68561723362498,
+    "aliasing_below_f0_dbc": -57.29664444286567,
+    "strongest_alias_dbc": -54.0335147752496,
+    "strongest_alias_hz": 21005,
+    "latency_samples": 61,
+    "cpu_percent_realtime": 5.3583,
+    "ns_per_sample_per_channel": 558.2
+  },
+  "si_8x": {
+    "harmonic_power_dbfs": 0.25846014998111266,
+    "aliasing_dbc": -73.57746182097097,
+    "aliasing_below_f0_dbc": -82.78760795655546,
+    "strongest_alias_dbc": -80.90488359663082,
+    "strongest_alias_hz": 20247,
+    "latency_samples": 65,
+    "cpu_percent_realtime": 10.4361,
+    "ns_per_sample_per_channel": 1087.1
+  },
+  "ge_1x": {
+    "harmonic_power_dbfs": -7.879451288958337,
+    "aliasing_dbc": -17.678417769947213,
+    "aliasing_below_f0_dbc": -27.99856415393102,
+    "strongest_alias_dbc": -22.178299617698723,
+    "strongest_alias_hz": 20019,
+    "latency_samples": 0,
+    "cpu_percent_realtime": 1.0826,
+    "ns_per_sample_per_channel": 112.8
+  },
+  "ge_2x": {
+    "harmonic_power_dbfs": -7.889890516247229,
+    "aliasing_dbc": -29.802124519871874,
+    "aliasing_below_f0_dbc": -39.180035492175364,
+    "strongest_alias_dbc": -35.97622139136345,
+    "strongest_alias_hz": 18275,
+    "latency_samples": 49,
+    "cpu_percent_realtime": 2.721,
+    "ns_per_sample_per_channel": 283.4
+  },
+  "ge_4x": {
+    "harmonic_power_dbfs": -7.887143254286489,
+    "aliasing_dbc": -48.909449534143185,
+    "aliasing_below_f0_dbc": -57.949914031183155,
+    "strongest_alias_dbc": -55.65939304821391,
+    "strongest_alias_hz": 21005,
+    "latency_samples": 61,
+    "cpu_percent_realtime": 5.374099999999999,
+    "ns_per_sample_per_channel": 559.8
+  },
+  "ge_8x": {
+    "harmonic_power_dbfs": -7.8882497388994635,
+    "aliasing_dbc": -79.57477079228117,
+    "aliasing_below_f0_dbc": -87.85395598824321,
+    "strongest_alias_dbc": -88.01129807433298,
+    "strongest_alias_hz": 1593,
+    "latency_samples": 65,
+    "cpu_percent_realtime": 10.4629,
+    "ns_per_sample_per_channel": 1089.9
+  }
+}

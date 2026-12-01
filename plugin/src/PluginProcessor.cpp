@@ -15,6 +15,7 @@ WDFDistortionProcessor::WDFDistortionProcessor()
     distortionKnob = parameters.getRawParameterValue (kDistortionId);
     outputKnob = parameters.getRawParameterValue (kOutputId);
     diodeChoice = parameters.getRawParameterValue (kDiodeId);
+    oversamplingChoice = parameters.getRawParameterValue (kOversamplingId);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout WDFDistortionProcessor::createParameterLayout()
@@ -45,6 +46,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout WDFDistortionProcessor::crea
         juce::ParameterID { kDiodeId, 1 }, "Diode",
         juce::StringArray { "Si 1N914", "Ge 1N34A" }, 1));
 
+    // Oversampling of the whole pedal (FIR half-band, linear phase, integer latency).
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { kOversamplingId, 1 }, "Oversampling",
+        juce::StringArray { "1x", "2x", "4x", "8x" }, 2));
+
     return layout;
 }
 
@@ -64,14 +70,49 @@ void WDFDistortionProcessor::pushParametersToPedals() noexcept
 
 void WDFDistortionProcessor::prepareToPlay (double sampleRate, int)
 {
-    pushParametersToPedals();
-    for (auto& p : pedals)
-        p.prepare (sampleRate);
+    baseSampleRate = sampleRate;
+
+    for (size_t i = 0; i < oversamplers.size(); ++i)
+    {
+        oversamplers[i] = std::make_unique<juce::dsp::Oversampling<float>> (
+            static_cast<size_t> (kMaxChannels), i + 1,
+            juce::dsp::Oversampling<float>::filterHalfBandFIREquiripple,
+            true,  // maximum quality
+            true); // integer latency
+        oversamplers[i]->initProcessing (static_cast<size_t> (kChunk));
+    }
 
     inputGain.reset (sampleRate, pedal::DistortionPlus::kKnobRampSeconds);
     inputGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (static_cast<double> (inputDb->load())));
 
-    setLatencySamples (0);
+    applyOversamplingChoice (requestedOversamplingIndex());
+}
+
+int WDFDistortionProcessor::requestedOversamplingIndex() const noexcept
+{
+    return juce::jlimit (0, kNumOversamplingChoices - 1, static_cast<int> (oversamplingChoice->load() + 0.5f));
+}
+
+// Prepares the pedals at the oversampled rate and reports the latency. Does not
+// allocate, so it may run on the audio thread when the factor changes; the
+// pedal states are reset, as after any change of sample rate.
+void WDFDistortionProcessor::applyOversamplingChoice (int index) noexcept
+{
+    oversamplingIndex = index;
+    const double factor = static_cast<double> (1 << index);
+
+    pushParametersToPedals();
+    for (auto& p : pedals)
+        p.prepare (baseSampleRate * factor);
+
+    int latency = 0;
+    if (index > 0)
+    {
+        auto& os = *oversamplers[static_cast<size_t> (index - 1)];
+        os.reset();
+        latency = static_cast<int> (std::lround (os.getLatencyInSamples()));
+    }
+    setLatencySamples (latency);
 }
 
 bool WDFDistortionProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -94,13 +135,19 @@ void WDFDistortionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     for (auto ch = numIn; ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear (ch, 0, numSamples);
 
+    if (const int requested = requestedOversamplingIndex(); requested != oversamplingIndex)
+        applyOversamplingChoice (requested);
+
     pushParametersToPedals();
     inputGain.setTargetValue (juce::Decibels::decibelsToGain (static_cast<double> (inputDb->load())));
 
     const int numChannels = std::min (numIn, kMaxChannels);
+    if (numChannels == 0)
+        return;
+    juce::dsp::AudioBlock<float> fullBlock (buffer);
 
-    // Hosts may send blocks larger than announced in prepareToPlay, so the
-    // smoothed input gain is computed in fixed-size chunks (no allocation here).
+    // Processed in chunks of kChunk samples: hosts may send blocks larger than
+    // announced, and the oversamplers are initialised for kChunk samples.
     for (int start = 0; start < numSamples; start += kChunk)
     {
         const int n = std::min (kChunk, numSamples - start);
@@ -108,17 +155,44 @@ void WDFDistortionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         for (int i = 0; i < n; ++i)
             inGainChunk[static_cast<size_t> (i)] = inputGain.getNextValue();
 
+        if (oversamplingIndex == 0)
+        {
+            for (int ch = 0; ch < numChannels; ++ch)
+            {
+                auto* data = buffer.getWritePointer (ch, start);
+                auto& p = pedals[static_cast<size_t> (ch)];
+
+                for (int i = 0; i < n; ++i)
+                {
+                    const double volts = static_cast<double> (data[i]) * inGainChunk[static_cast<size_t> (i)];
+                    data[i] = static_cast<float> (p.processSample (volts));
+                }
+            }
+            continue;
+        }
+
+        // Input gain at the base rate, then the pedal at the oversampled rate.
         for (int ch = 0; ch < numChannels; ++ch)
         {
             auto* data = buffer.getWritePointer (ch, start);
-            auto& p = pedals[static_cast<size_t> (ch)];
-
             for (int i = 0; i < n; ++i)
-            {
-                const double volts = static_cast<double> (data[i]) * inGainChunk[static_cast<size_t> (i)];
-                data[i] = static_cast<float> (p.processSample (volts));
-            }
+                data[i] = static_cast<float> (static_cast<double> (data[i]) * inGainChunk[static_cast<size_t> (i)]);
         }
+
+        auto block = fullBlock.getSubBlock (static_cast<size_t> (start), static_cast<size_t> (n))
+                         .getSubsetChannelBlock (0, static_cast<size_t> (numChannels));
+        auto& os = *oversamplers[static_cast<size_t> (oversamplingIndex - 1)];
+        auto up = os.processSamplesUp (block);
+
+        for (size_t ch = 0; ch < up.getNumChannels(); ++ch)
+        {
+            auto* data = up.getChannelPointer (ch);
+            auto& p = pedals[ch];
+            for (size_t i = 0; i < up.getNumSamples(); ++i)
+                data[i] = static_cast<float> (p.processSample (static_cast<double> (data[i])));
+        }
+
+        os.processSamplesDown (block);
     }
 }
 

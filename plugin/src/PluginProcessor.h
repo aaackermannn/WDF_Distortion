@@ -6,6 +6,7 @@
 #include "pedal/DistortionPlus.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
 
 #include <array>
 #include <vector>
@@ -22,6 +23,10 @@ public:
     static constexpr const char* kDistortionId = "distortion";
     static constexpr const char* kOutputId = "output";
     static constexpr const char* kDiodeId = "diode";
+    static constexpr const char* kOversamplingId = "oversampling";
+
+    // Oversampling choices: index i -> factor 2^i (1x, 2x, 4x, 8x).
+    static constexpr int kNumOversamplingChoices = 4;
 
     WDFDistortionProcessor();
     ~WDFDistortionProcessor() override = default;
@@ -63,13 +68,22 @@ private:
     std::atomic<float>* distortionKnob = nullptr;
     std::atomic<float>* outputKnob = nullptr;
     std::atomic<float>* diodeChoice = nullptr;
+    std::atomic<float>* oversamplingChoice = nullptr;
 
     std::array<pedal::DistortionPlus, kMaxChannels> pedals;
+
+    // One oversampler per factor (2x, 4x, 8x), all allocated in prepareToPlay so
+    // that switching the factor on the audio thread does not allocate.
+    std::array<std::unique_ptr<juce::dsp::Oversampling<float>>, kNumOversamplingChoices - 1> oversamplers;
+    int oversamplingIndex = -1; // currently active choice
+    double baseSampleRate = 44100.0;
 
     juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> inputGain { 1.0 };
     std::array<double, kChunk> inGainChunk {};
 
     void pushParametersToPedals() noexcept;
+    void applyOversamplingChoice (int index) noexcept;
+    int requestedOversamplingIndex() const noexcept;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WDFDistortionProcessor)
 };
