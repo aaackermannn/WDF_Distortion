@@ -1,0 +1,29 @@
+# Copyright (C) 2026 aaackermannn
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# C++-only unit tests of the WDF core.
+add_executable(wdf_unit_tests unit_tests.cpp)
+target_link_libraries(wdf_unit_tests PRIVATE wdf_core)
+add_test(NAME wdf_unit COMMAND wdf_unit_tests)
+
+# Render of the reference signal (96 kHz, 440 Hz, 1.5 V, 1 s) to CSV.
+add_executable(wdf_render render_reference.cpp)
+target_link_libraries(wdf_render PRIVATE wdf_core)
+
+set(WDF_RENDER_CSV "${CMAKE_CURRENT_BINARY_DIR}/cpp_reference_render.csv")
+add_test(NAME wdf_render_reference COMMAND wdf_render "${WDF_RENDER_CSV}")
+set_tests_properties(wdf_render_reference PROPERTIES FIXTURES_SETUP wdf_render)
+
+# Comparison with the Python port and the Simscape ground truth.
+# Needs the analysis venv (numpy, scipy, h5py), see analysis/README.md.
+set(WDF_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/../../analysis/.venv/Scripts/python.exe"
+    CACHE FILEPATH "Python interpreter with numpy, scipy and h5py for the comparison test")
+
+if(EXISTS "${WDF_PYTHON}")
+    add_test(NAME wdf_matches_python_reference
+             COMMAND "${WDF_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/compare_render.py" "${WDF_RENDER_CSV}")
+    set_tests_properties(wdf_matches_python_reference PROPERTIES FIXTURES_REQUIRED wdf_render)
+else()
+    message(WARNING "WDF_PYTHON not found (${WDF_PYTHON}): the C++ vs Python comparison test is disabled. "
+                    "Create analysis/.venv or set -DWDF_PYTHON=<python>.")
+endif()

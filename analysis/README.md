@@ -23,5 +23,5 @@ analysis/.venv/Scripts/python -m pip install -r analysis/requirements.txt
 - [x] **Error spikes** — [`reference_model/FINDINGS.md`](reference_model/FINDINGS.md): the spikes come every 12.5 ms exactly and sit in the Simscape output (backward Euler, 1 Newton iteration), not in the WDF
 - [ ] **Nonlinear solvers** — Lambert W vs. Newton–Raphson vs. table lookup: accuracy against Simscape and CPU cost
 - [ ] **Aliasing** — spectra of a high-frequency sine at 1x / 2x / 4x / 8x oversampling, aliasing level in dB
-- [ ] **Plugin vs. reference** — the C++ plugin's offline render compared with the MATLAB output
+- [ ] **Plugin vs. reference** — the C++ plugin's offline render compared with the MATLAB output. *Done for the C++ WDF core (phase 2): bit-identical to the Python port, see `plugin/tests/compare_render.py`. Still open for the full plugin.*
 - [ ] **Listening examples** — dry / processed guitar clips at several Distortion settings

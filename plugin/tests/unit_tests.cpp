@@ -1,0 +1,193 @@
+// Copyright (C) 2026 aaackermannn
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Unit tests for the WDF core (no JUCE, no test framework).
+
+#include "wdf/DiodeClipperWDF.h"
+#include "wdf/LambertW.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <new>
+
+// ---- Allocation counter: processSample() must not allocate ------------------
+static int gAllocations = 0;
+
+void* operator new (std::size_t size)
+{
+    ++gAllocations;
+    if (void* p = std::malloc (size == 0 ? 1 : size))
+        return p;
+    throw std::bad_alloc();
+}
+
+void operator delete (void* p) noexcept { std::free (p); }
+void operator delete (void* p, std::size_t) noexcept { std::free (p); }
+
+// ---- Minimal checking --------------------------------------------------------
+static int gFailures = 0;
+static int gChecks = 0;
+
+#define CHECK(cond)                                                                   \
+    do                                                                                \
+    {                                                                                 \
+        ++gChecks;                                                                    \
+        if (! (cond))                                                                 \
+        {                                                                             \
+            ++gFailures;                                                              \
+            std::printf ("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);              \
+        }                                                                             \
+    } while (false)
+
+static bool closeRel (double a, double b, double tol)
+{
+    return std::abs (a - b) <= tol * std::max (std::abs (b), 1e-300);
+}
+
+// ---- Tests -------------------------------------------------------------------
+static void testLambertW()
+{
+    // Reference values from scipy.special.lambertw (principal branch).
+    struct Case { double x, w; };
+    const Case cases[] = {
+        { 1e-3, 0.000999001497338531 },
+        { 0.1, 0.09127652716086226 },
+        { 1.0, 0.5671432904097838 },
+        { 2.718281828459045, 1.0 },
+        { 5.0, 1.3267246652422002 },
+        { 10.0, 1.7455280027406994 },
+        { 100.0, 3.38563014029005 },
+        { 1e6, 11.383358086140053 },
+        { 1e300, 684.2472086297608 },
+    };
+
+    CHECK (wdf::lambertWFritsch (0.0) == 0.0);
+
+    for (const auto& c : cases)
+    {
+        CHECK (closeRel (wdf::lambertWFritsch (c.x), c.w, 1e-13));
+        CHECK (closeRel (wdf::lambertWFritschFromLog (std::log (c.x)), c.w, 1e-13));
+    }
+
+    // Log-domain path beyond the range of double: W(e^L) for L = 1000, 1e5.
+    // W satisfies ln W + W = L.
+    for (double lnX : { 1000.0, 1e5 })
+    {
+        const double w = wdf::lambertWFritschFromLog (lnX);
+        CHECK (std::isfinite (w));
+        CHECK (closeRel (std::log (w) + w, lnX, 1e-14));
+    }
+}
+
+static void testDiodeSolver()
+{
+    wdf::DiodeClipperWDF clipper;
+    clipper.prepare (96000.0);
+    const double z1 = clipper.getPortResistance (1);
+
+    wdf::LambertWFritschSolver s;
+    s.prepare (z1, wdf::DiodeParams {});
+
+    CHECK (s.reflect (0.0) == 0.0);
+
+    // Odd symmetry, finite output and a plausible diode voltage v = (a + b) / 2
+    // over a wide range, including the overflow guard (|a| > ~31.7 V).
+    double previousV = 0.0;
+    for (double a : { 1e-6, 1e-3, 0.1, 1.0, 5.0, 10.0, 31.0, 32.0, 100.0, 1e3, 1e5 })
+    {
+        const double b = s.reflect (a);
+        const double v = 0.5 * (a + b);
+        CHECK (std::isfinite (b));
+        CHECK (s.reflect (-a) == -b);
+        CHECK (v > 0.0 && v < 2.0);
+        CHECK (v > previousV); // monotonic
+        previousV = v;
+    }
+
+    // Continuity across the switch to the log-domain path.
+    const double eta = wdf::DiodeParams {}.eta * wdf::DiodeParams {}.Vt;
+    const double aSwitch = wdf::LambertWFritschSolver::kMaxExponent * eta - z1 * wdf::DiodeParams {}.Is;
+    const double below = s.reflect (aSwitch * (1.0 - 1e-12));
+    const double above = s.reflect (aSwitch * (1.0 + 1e-12));
+    CHECK (std::abs (above - below) < 1e-9);
+}
+
+static double runSine (wdf::DiodeClipperWDF& c, double fs, double amp, int n, double* peak)
+{
+    double acc = 0.0;
+    double pk = 0.0;
+    for (int k = 0; k < n; ++k)
+    {
+        const double y = c.processSample (amp * std::sin (2.0 * 3.141592653589793 * 440.0 * k / fs));
+        acc += y;
+        pk = std::max (pk, std::abs (y));
+        if (! std::isfinite (y))
+            return NAN;
+    }
+    *peak = pk;
+    return acc;
+}
+
+static void testClipper()
+{
+    wdf::DiodeClipperWDF c;
+
+    // Silence in, silence out.
+    c.prepare (48000.0);
+    c.reset();
+    for (int k = 0; k < 1000; ++k)
+        CHECK (c.processSample (0.0) == 0.0);
+
+    // reset() makes the output reproducible.
+    double p1 = 0.0, p2 = 0.0;
+    c.reset();
+    const double r1 = runSine (c, 48000.0, 1.5, 4800, &p1);
+    c.reset();
+    const double r2 = runSine (c, 48000.0, 1.5, 4800, &p2);
+    CHECK (r1 == r2);
+
+    // Common sample rates and large inputs: finite, clipped output.
+    for (double fs : { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0, 384000.0 })
+    {
+        for (double amp : { 0.01, 1.5, 9.0, 100.0, 1000.0 })
+        {
+            c.prepare (fs);
+            c.reset();
+            double peak = 0.0;
+            const double r = runSine (c, fs, amp, static_cast<int> (fs / 10), &peak);
+            CHECK (std::isfinite (r));
+            CHECK (peak < 1.5); // the diodes keep the output below ~1 V
+        }
+    }
+
+    // Small signals pass almost linearly through the R1 / Rout divider:
+    // 10 mV at 440 Hz -> 10 mV * Rout / (Rin + R1 + Rout) = 5.000 mV in steady
+    // state. The first 0.5 s are skipped: C1 charges with tau = C1 (R1 + Rout) = 20 ms.
+    {
+        c.prepare (96000.0);
+        c.reset();
+        double peak = 0.0;
+        runSine (c, 96000.0, 0.01, 48000, &peak);
+        runSine (c, 96000.0, 0.01, 9600, &peak); // continues the same phase (48000 = 220 periods)
+        CHECK (peak > 0.00498 && peak < 0.00501);
+    }
+
+    // processSample() does not allocate.
+    c.prepare (96000.0);
+    c.reset();
+    const int before = gAllocations;
+    double peak = 0.0;
+    runSine (c, 96000.0, 5.0, 96000, &peak);
+    CHECK (gAllocations == before);
+}
+
+int main()
+{
+    testLambertW();
+    testDiodeSolver();
+    testClipper();
+
+    std::printf ("%d checks, %d failures\n", gChecks, gFailures);
+    return gFailures == 0 ? 0 : 1;
+}

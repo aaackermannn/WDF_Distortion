@@ -8,6 +8,28 @@ project(WDFDistortionPlus VERSION 0.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+option(WDF_BUILD_TESTS "Build the WDF core tests (CTest)" ON)
+
+# ---- WDF core: plain C++, no JUCE dependency --------------------------------
+add_library(wdf_core STATIC
+    src/wdf/DiodeClipperWDF.cpp
+    src/wdf/DiodeSolver.cpp
+    src/wdf/LambertW.cpp)
+target_include_directories(wdf_core PUBLIC src)
+target_compile_features(wdf_core PUBLIC cxx_std_20)
+# No fast-math: the port must match the MATLAB/Python reference bit for bit.
+if(MSVC)
+    target_compile_options(wdf_core PRIVATE /W4 /WX /permissive- /fp:precise)
+else()
+    target_compile_options(wdf_core PRIVATE -Wall -Wextra -Wpedantic -Werror -ffp-contract=off)
+endif()
+
+if(WDF_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
+# ---- Plugin -------------------------------------------------------------------
 add_subdirectory(lib/JUCE)
 
 juce_add_plugin(WDFDistortionPlus
@@ -36,6 +58,7 @@ target_compile_definitions(WDFDistortionPlus
 
 target_link_libraries(WDFDistortionPlus
     PRIVATE
+        wdf_core
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
