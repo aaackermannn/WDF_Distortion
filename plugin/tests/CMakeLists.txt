@@ -27,3 +27,19 @@ else()
     message(WARNING "WDF_PYTHON not found (${WDF_PYTHON}): the C++ vs Python comparison test is disabled. "
                     "Create analysis/.venv or set -DWDF_PYTHON=<python>.")
 endif()
+
+# Headless tests of the JUCE processor. The processor source and the JUCE
+# modules are compiled into the test itself (the plugin target links JUCE
+# privately, so it cannot be reused without duplicate symbols).
+add_executable(wdf_plugin_tests plugin_tests.cpp "${PROJECT_SOURCE_DIR}/src/PluginProcessor.cpp")
+target_compile_definitions(wdf_plugin_tests PRIVATE
+    JucePlugin_Name="WDF Distortion+"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(wdf_plugin_tests PRIVATE
+    wdf_core
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
+add_test(NAME wdf_plugin COMMAND wdf_plugin_tests)

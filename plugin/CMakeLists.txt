@@ -24,11 +24,6 @@ else()
     target_compile_options(wdf_core PRIVATE -Wall -Wextra -Wpedantic -Werror -ffp-contract=off)
 endif()
 
-if(WDF_BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
-
 # ---- Plugin -------------------------------------------------------------------
 add_subdirectory(lib/JUCE)
 
@@ -65,3 +60,9 @@ target_link_libraries(WDFDistortionPlus
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# ---- Tests ----------------------------------------------------------------------
+if(WDF_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
