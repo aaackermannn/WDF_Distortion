@@ -12,7 +12,14 @@ DistortionPlus::DistortionPlus() : vsat_ (PedalCircuit {}.Vsat)
     output_.setImmediate (0.7);
     for (auto& c : clippers_)
         c.setDiodeParams (wdf::diodeParams (diode_));
+    setSolverType (kDefaultSolver);
     prepare (48000.0);
+}
+
+void DistortionPlus::setSolverType (wdf::SolverType t)
+{
+    for (auto& c : clippers_)
+        c.setSolver (wdf::makeSolver (t));
 }
 
 void DistortionPlus::prepare (double sampleRate) noexcept

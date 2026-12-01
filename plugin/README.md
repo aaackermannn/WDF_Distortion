@@ -2,7 +2,7 @@
 
 Real-time C++ port of the WDF model in [`../reference/Code`](../reference/Code), packaged as a VST3 / Standalone plugin with JUCE.
 
-**Status:** phase 5 done — the full pedal (op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch) with 1x / 2x / 4x / 8x oversampling. Tested headless; frequency response and aliasing are measured in `analysis/`.
+**Status:** phase 6 done — the full pedal (op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch) with 1x / 2x / 4x / 8x oversampling and a choice of diode solvers (default: lookup table). Tested headless; frequency response, aliasing and solvers are measured in `analysis/`.
 
 ## Building
 
@@ -65,6 +65,9 @@ ctest --test-dir plugin/build -C Release --output-on-failure
 | `wdf_render_reference` | renders the reference signal of `finalCode.m` (96 kHz, 440 Hz, 1.5 V, 1 s) to CSV |
 | `wdf_unit` (pedal part) | audio taper and pot mapping; the op-amp stage blocks DC; the full pedal stays finite and below 1 V for inputs up to 100 V at maximum Distortion, at 44.1 / 48 / 96 kHz, with Ge clipping lower than Si; small-signal gain at minimum Distortion; diode switch completes; no allocation while ramping or switching |
 | `wdf_plugin` | the JUCE processor without a host: equals the pedal core bit for bit at default settings; no clicks when Input, Distortion, Output or Diode change at 44.1 / 48 / 96 kHz with block sizes 512 and 37 (largest sample step during the change ≤ 1.1 × steady state, measured 0.92–1.04; hard steps used as negative controls score 6.8 and 14.3); oversampling: reported latency equals the real delay (aligned difference ≤ 8e-4 of the peak), switching factors while playing, 8x with oversized blocks; blocks larger than announced; mono layout; state save / restore; zero latency at 1x |
+| `wdf_unit` (solvers) | every solver against the exact one on \|a\| ≤ 20 V for Si and Ge at 44.1 and 192 kHz (bounds: table 1e-5 V, Newton 1e-12 V, ω4 1e-2 V, ω3 5e-2 V), odd symmetry, finite and plausible up to 1e5 V |
+| `wdf_solvers_render` | renders the reference signal with every solver and measures static and dynamic errors (`--time` adds the speed benchmark) |
+| `wdf_solvers_accuracy` | MSE vs Simscape per solver (`analysis/solvers/solvers.py`): Lambert W reproduces the published MSE, Newton and the table match it within 1 %, ω3 / ω4 stay below regression bounds |
 | `pedal_aliasing_render` | renders a 3109 Hz sine at Distortion 10 through the processor at every factor and diode (`--cpu` also times it) |
 | `pedal_aliasing_decreases` | aliasing falls with every doubling of the factor and is ≥ 40 dB lower at 8x than at 1x (`analysis/aliasing/aliasing.py`) |
 | `pedal_opamp_render` | measures the response of the C++ op-amp stage from its impulse response (44.1 / 48 / 96 kHz, Distortion 0 … 10) |
@@ -79,6 +82,8 @@ Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 sam
 
 - `DiodeClipperWDF` — the clipping stage with the fixed topology of `finalCode.m` (S2, S1, P2, P1, root = antiparallel diodes); `prepare(fs)`, `reset()`, `processSample(double)`. Waves that end in adapted resistors and are never read back in the MATLAB code (b8, b11, b12) are not computed.
 - `DiodeSolver` — strategy interface for the nonlinear root. `LambertWFritschSolver` ports `antiparallel_diodes.m` and `Lambert_W_Fritsch.m`. `exp()` would overflow for incident waves above ~31.7 V, so above an exponent of 700 the solver switches to a log-domain Lambert W. That path is tested up to 1e5 V.
+- `DiodeSolvers` — four more solvers of the same diode equation (phase 6): Wright Omega ω3 / ω4 (D'Angelo, Gabrielli, Turchet, DAFx-19), Newton–Raphson, and a 4096-point lookup table with linear interpolation. Comparison and choice: [`../analysis/solvers/README.md`](../analysis/solvers/README.md).
+- The pedal's solver is chosen at build time: `cmake -S plugin -B plugin/build -DWDF_DIODE_SOLVER=table` (default) or `lambert_fritsch`, `omega3`, `omega4`, `newton`. `DiodeClipperWDF` on its own keeps the Lambert W solver of the reference.
 - Compiled with `/fp:precise` and without fast-math, so the arithmetic matches the reference bit for bit.
 
 ## Planned
@@ -86,7 +91,7 @@ Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 sam
 - [x] CMake + JUCE project skeleton (JUCE as a git submodule in `lib/JUCE`)
 - [x] WDF clipping stage ported from `finalCode.m` (adaptors S1, S2, P1, P2, root = antiparallel diodes)
 - [x] Diode nonlinearity: Lambert W (as in the reference), with an overflow guard
-- [ ] Alternative nonlinear solvers (phase 6)
+- [x] Alternative nonlinear solvers: Wright Omega, Newton–Raphson, table (phase 6)
 - [x] Op-amp gain stage with the *Distortion* control (phase 4)
 - [x] Input trim (0 dBFS = 1 V)
 - [x] Output pot of the pedal (phase 4)

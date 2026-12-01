@@ -39,12 +39,12 @@ CPU is measured by the same program with `--cpu`:
 
 ## Results
 
-| Factor | Latency [samples @ 48 kHz] | Aliasing, Si [dBc] | Aliasing, Ge [dBc] | Below f0, Si [dBc] | Strongest alias, Si [dBc] | CPU, stereo [% of one core] | ns / sample / channel |
-|---|---|---|---|---|---|---|---|
-| 1× | 0 | **−17.2** | −17.7 | −27.5 | −21.5 @ 20019 Hz | **1.07** | 112 |
-| 2× | 49 | **−34.6** | −29.8 | −46.4 | −39.0 @ 18275 Hz | **2.71** | 282 |
-| 4× | 61 | **−47.7** | −48.9 | −57.3 | −54.0 @ 21005 Hz | **5.36** | 558 |
-| 8× | 65 | **−73.6** | −79.6 | −82.8 | −80.9 @ 20247 Hz | **10.44** | 1087 |
+| Factor | Latency [samples @ 48 kHz] | Aliasing, Si [dBc] | Aliasing, Ge [dBc] | Below f0, Si [dBc] | Strongest alias, Si [dBc] | CPU, stereo [% of one core], Lambert W solver | ns / sample / channel | CPU with the table solver (phase 6 default) |
+|---|---|---|---|---|---|---|---|---|
+| 1× | 0 | **−17.2** | −17.7 | −27.5 | −21.5 @ 20019 Hz | **1.07** | 112 | 0.32 |
+| 2× | 49 | **−34.6** | −29.8 | −46.4 | −39.0 @ 18275 Hz | **2.71** | 282 | 1.19 |
+| 4× | 61 | **−47.7** | −48.9 | −57.3 | −54.0 @ 21005 Hz | **5.36** | 558 | 2.29 |
+| 8× | 65 | **−73.6** | −79.6 | −82.8 | −80.9 @ 20247 Hz | **10.44** | 1087 | 4.21 |
 
 *Below f0* is the aliasing power under the 3109 Hz fundamental. It is not masked by any harmonic, so it is the most audible part.
 
@@ -57,12 +57,12 @@ CPU is measured by the same program with `--cpu`:
 - **At 8× the residue is real aliasing of the nonlinearity, not a filter leak.** The strongest Si component, 20247 Hz, is the 117th harmonic folded around 384 kHz (8 × 48 kHz): 384000 − 117 × 3109 = 20247. JUCE's decimation filters reject at least 75 dB in the first stage at maximum quality, so they are not the limiting factor here.
 - **Si and Ge differ by a few dB per factor, in both directions.** Ge is lower at 4× and 8× and higher at 2×. The reason was not investigated, so these differences should not be over-read.
 
-**Default: 4×.** It brings the aliasing below the fundamental to −57 dBc for about 5 % of one core in stereo. 8× is the choice for offline rendering. Phase 6 compares faster diode solvers, which lower the cost of every factor.
+**Default: 4×.** It brings the aliasing below the fundamental to −57 dBc for about 5 % of one core in stereo with the Lambert W solver, or 2.3 % with the table solver chosen in phase 6 ([`../solvers/README.md`](../solvers/README.md)). With the table solver, 8× costs 4.2 % and is affordable for mixing too. The aliasing levels do not change with the solver (to 0.01 dB).
 
 **Limits of this measurement**
 - One tone (3109 Hz) and one drive setting were measured. Lower notes alias much less, since fewer harmonics pass Nyquist with significant energy.
 - The levels are in dBc, not perceptually weighted.
-- The CPU figures are from one machine and include the test-signal generation.
+- The CPU figures are from one machine and include the test-signal generation. The phase-5 column was measured with the Lambert W solver; the last column was re-measured after phase 6, and `results/aliasing.json` holds that latest run.
 
 ## Why antiderivative antialiasing (ADAA) is not used here
 

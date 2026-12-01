@@ -1,0 +1,64 @@
+{
+  "lambert_fritsch": {
+    "mse_vs_simscape": 2.094051066656784e-07,
+    "mse_vs_simscape_outside_spikes": 1.2915769794196634e-08,
+    "max_abs_err_vs_simscape": 0.014605111467036656,
+    "max_abs_err_vs_simscape_outside_spikes": 0.0003346141458979157,
+    "static_max_abs_err_b_vs_exact": 0.0,
+    "max_abs_err_vout_vs_exact_ref": 0.0,
+    "max_abs_err_vout_vs_exact_ge_drive": 0.0,
+    "ns_per_reflect": 76.35,
+    "ns_per_clipper_sample": 102.11,
+    "ns_per_pedal_sample_4x": 100.54
+  },
+  "omega3": {
+    "mse_vs_simscape": 3.1695829987333115e-05,
+    "mse_vs_simscape_outside_spikes": 3.1712540072358035e-05,
+    "max_abs_err_vs_simscape": 0.01459228493343847,
+    "max_abs_err_vs_simscape_outside_spikes": 0.010579655017598166,
+    "static_max_abs_err_b_vs_exact": 0.02395997,
+    "max_abs_err_vout_vs_exact_ref": 0.01055313,
+    "max_abs_err_vout_vs_exact_ge_drive": 0.01281902,
+    "ns_per_reflect": 3.88,
+    "ns_per_clipper_sample": 16.16,
+    "ns_per_pedal_sample_4x": 27.09
+  },
+  "omega4": {
+    "mse_vs_simscape": 5.470478217027795e-07,
+    "mse_vs_simscape_outside_spikes": 3.524438491558881e-07,
+    "max_abs_err_vs_simscape": 0.01462490804394356,
+    "max_abs_err_vs_simscape_outside_spikes": 0.0013522749267583234,
+    "static_max_abs_err_b_vs_exact": 0.004061013,
+    "max_abs_err_vout_vs_exact_ref": 0.0013788,
+    "max_abs_err_vout_vs_exact_ge_drive": 0.002169443,
+    "ns_per_reflect": 8.68,
+    "ns_per_clipper_sample": 28.64,
+    "ns_per_pedal_sample_4x": 36.72
+  },
+  "newton": {
+    "mse_vs_simscape": 2.0940510666567875e-07,
+    "mse_vs_simscape_outside_spikes": 1.2915769794196996e-08,
+    "max_abs_err_vs_simscape": 0.014605111467036653,
+    "max_abs_err_vs_simscape_outside_spikes": 0.0003346141458978602,
+    "static_max_abs_err_b_vs_exact": 1.776357e-14,
+    "max_abs_err_vout_vs_exact_ref": 2.775558e-16,
+    "max_abs_err_vout_vs_exact_ge_drive": 3.053113e-16,
+    "ns_per_reflect": 103.96,
+    "ns_per_clipper_sample": 138.91,
+    "ns_per_pedal_sample_4x": 137.47,
+    "newton_mean_iterations": 5.438,
+    "newton_max_iterations": 7
+  },
+  "table": {
+    "mse_vs_simscape": 2.0954914401125793e-07,
+    "mse_vs_simscape_outside_spikes": 1.3060288732669702e-08,
+    "max_abs_err_vs_simscape": 0.014605120148408347,
+    "max_abs_err_vs_simscape_outside_spikes": 0.00033542701491612315,
+    "static_max_abs_err_b_vs_exact": 3.254825e-06,
+    "max_abs_err_vout_vs_exact_ref": 2.626179e-06,
+    "max_abs_err_vout_vs_exact_ge_drive": 2.920421e-06,
+    "ns_per_reflect": 2.16,
+    "ns_per_clipper_sample": 14.73,
+    "ns_per_pedal_sample_4x": 23.06
+  }
+}

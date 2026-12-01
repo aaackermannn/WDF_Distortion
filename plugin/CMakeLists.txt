@@ -15,9 +15,20 @@ add_library(wdf_core STATIC
     src/wdf/DiodeClipperWDF.cpp
     src/wdf/DiodeSolver.cpp
     src/wdf/LambertW.cpp
+    src/wdf/DiodeSolvers.cpp
     src/pedal/OpAmpStage.cpp
     src/pedal/DistortionPlus.cpp)
 target_include_directories(wdf_core PUBLIC src)
+
+# Diode solver of the pedal (phase 6, see analysis/solvers/README.md).
+set(WDF_DIODE_SOLVER "table" CACHE STRING "Diode solver: lambert_fritsch, omega3, omega4, newton, table")
+set_property(CACHE WDF_DIODE_SOLVER PROPERTY STRINGS lambert_fritsch omega3 omega4 newton table)
+set(_wdf_solvers lambert_fritsch omega3 omega4 newton table)
+list(FIND _wdf_solvers "${WDF_DIODE_SOLVER}" _wdf_solver_index)
+if(_wdf_solver_index LESS 0)
+    message(FATAL_ERROR "Unknown WDF_DIODE_SOLVER '${WDF_DIODE_SOLVER}'")
+endif()
+target_compile_definitions(wdf_core PUBLIC WDF_DEFAULT_SOLVER=${_wdf_solver_index})
 target_compile_features(wdf_core PUBLIC cxx_std_20)
 # No fast-math: the port must match the MATLAB/Python reference bit for bit.
 if(MSVC)

@@ -6,6 +6,9 @@
 #include "wdf/DiodeClipperWDF.h"
 #include "wdf/LambertW.h"
 #include "pedal/DistortionPlus.h"
+#include "wdf/DiodeSolvers.h"
+
+#include <string>
 
 #include <cmath>
 #include <cstdio>
@@ -281,12 +284,71 @@ static void testPedal()
     }
 }
 
+static void testSolvers()
+{
+    // Error bounds vs the exact Lambert W (Fritsch) solver on |a| <= 20 V,
+    // about twice what analysis/solvers measured.
+    struct Bound { wdf::SolverType t; double maxErr; };
+    const Bound bounds[] = {
+        { wdf::SolverType::WrightOmega3, 5e-2 },
+        { wdf::SolverType::WrightOmega4, 1e-2 },
+        { wdf::SolverType::NewtonRaphson, 1e-12 },
+        { wdf::SolverType::Table, 1e-5 },
+    };
+
+    for (double fs : { 44100.0, 192000.0 })
+    {
+        wdf::DiodeClipperWDF probe;
+        probe.prepare (fs);
+        const double z1 = probe.getPortResistance (1);
+
+        for (auto diode : { wdf::DiodeType::Si1N914, wdf::DiodeType::Ge1N34A })
+        {
+            wdf::LambertWFritschSolver exact;
+            exact.prepare (z1, wdf::diodeParams (diode));
+
+            for (const auto& b : bounds)
+            {
+                auto s = wdf::makeSolver (b.t);
+                s->prepare (z1, wdf::diodeParams (diode));
+                CHECK (s->reflect (0.0) == 0.0 || std::abs (s->reflect (0.0)) < 1e-12);
+
+                double maxErr = 0.0;
+                bool odd = true;
+                for (int i = -20000; i <= 20000; ++i)
+                {
+                    const double a = i * 1e-3;
+                    const double y = s->reflect (a);
+                    maxErr = std::max (maxErr, std::abs (y - exact.reflect (a)));
+                    odd = odd && (s->reflect (-a) == -y);
+                }
+                CHECK (maxErr < b.maxErr);
+                CHECK (odd);
+
+                // Far outside the normal range: finite, and the diode voltage stays plausible.
+                for (double a : { 50.0, 1e3, 1e5 })
+                {
+                    const double v = 0.5 * (a + s->reflect (a));
+                    CHECK (std::isfinite (v));
+                    CHECK (v > 0.0 && v < 3.0);
+                }
+            }
+        }
+    }
+
+    // Names and factory cover every type.
+    for (auto t : { wdf::SolverType::LambertWFritsch, wdf::SolverType::WrightOmega3, wdf::SolverType::WrightOmega4,
+                    wdf::SolverType::NewtonRaphson, wdf::SolverType::Table })
+        CHECK (wdf::makeSolver (t) != nullptr && std::string (wdf::solverName (t)) != "unknown");
+}
+
 int main()
 {
     testLambertW();
     testDiodeSolver();
     testClipper();
     testPedal();
+    testSolvers();
 
     std::printf ("%d checks, %d failures\n", gChecks, gFailures);
     return gFailures == 0 ? 0 : 1;

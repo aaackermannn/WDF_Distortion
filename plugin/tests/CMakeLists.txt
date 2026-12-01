@@ -77,3 +77,16 @@ if(EXISTS "${WDF_PYTHON}")
              COMMAND "${WDF_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/../../analysis/aliasing/aliasing.py" "${PEDAL_ALIASING_DIR}")
     set_tests_properties(pedal_aliasing_decreases PROPERTIES FIXTURES_REQUIRED pedal_aliasing)
 endif()
+
+# Phase 6: accuracy and speed of the diode solvers.
+add_executable(wdf_bench_solvers bench_solvers.cpp)
+target_link_libraries(wdf_bench_solvers PRIVATE wdf_core)
+set(WDF_SOLVERS_DIR "${CMAKE_CURRENT_BINARY_DIR}/solvers")
+file(MAKE_DIRECTORY "${WDF_SOLVERS_DIR}")
+add_test(NAME wdf_solvers_render COMMAND wdf_bench_solvers "${WDF_SOLVERS_DIR}")
+set_tests_properties(wdf_solvers_render PROPERTIES FIXTURES_SETUP wdf_solvers)
+if(EXISTS "${WDF_PYTHON}")
+    add_test(NAME wdf_solvers_accuracy
+             COMMAND "${WDF_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/../../analysis/solvers/solvers.py" "${WDF_SOLVERS_DIR}")
+    set_tests_properties(wdf_solvers_accuracy PROPERTIES FIXTURES_REQUIRED wdf_solvers)
+endif()

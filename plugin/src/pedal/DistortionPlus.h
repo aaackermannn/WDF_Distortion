@@ -6,12 +6,21 @@
 #include "OpAmpStage.h"
 #include "wdf/DiodeClipperWDF.h"
 #include "wdf/DiodeModels.h"
+#include "wdf/DiodeSolvers.h"
 
 #include <array>
 #include <cmath>
 
+#ifndef WDF_DEFAULT_SOLVER
+    #define WDF_DEFAULT_SOLVER 0
+#endif
+
 namespace pedal
 {
+
+// Diode solver used by the pedal, chosen at build time (CMake option
+// WDF_DIODE_SOLVER, see plugin/CMakeLists.txt and analysis/solvers/README.md).
+inline constexpr wdf::SolverType kDefaultSolver = static_cast<wdf::SolverType> (WDF_DEFAULT_SOLVER);
 
 // Linear ramp towards a target over a fixed number of samples.
 class LinearRamp
@@ -60,6 +69,10 @@ public:
     void setDistortion (double d) noexcept { distortion_.setTarget (clamp01 (d)); }
     void setOutput (double o) noexcept { output_.setTarget (clamp01 (o)); }
     void setDiode (wdf::DiodeType t) noexcept { requestedDiode_ = t; }
+
+    // Replaces the diode solver of both clipper instances. Allocates: not for
+    // the audio thread. Call prepare() afterwards.
+    void setSolverType (wdf::SolverType t);
 
     double processSample (double vin) noexcept;
 
