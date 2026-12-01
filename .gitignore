@@ -1,0 +1,22 @@
+# C++ / JUCE build output
+build/
+cmake-build-*/
+*.vst3
+.vs/
+.vscode/
+.idea/
+
+# MATLAB autosave / cache
+*.asv
+*.autosave
+slprj/
+*.slxc
+
+# Python
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db

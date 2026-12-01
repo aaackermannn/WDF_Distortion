@@ -1,0 +1,20 @@
+# Notice — authorship and modifications
+
+This repository is a modified version of
+[AngeloAntona/WDF_Distortion](https://github.com/AngeloAntona/WDF_Distortion),
+distributed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
+
+## Original authors
+
+- **Angelo Antona** wrote the MATLAB WDF model of the MXR Distortion+ clipping stage, the Simscape reference, the report and the figures. All of these are in [`reference/`](reference). The work was produced for the *Sound Analysis, Synthesis and Processing* course at Politecnico di Milano.
+- **F. Esqueda** wrote `reference/Code/Lambert_W_Fritsch.m`, based on D. Veberic, *Lambert W Function for Applications in Physics* (arXiv:1209.0735). Credit is given in the file header.
+
+## Modifications (GPL-3.0 §5a)
+
+All modifications are by **aaackermannn**.
+
+| Date | Change |
+|---|---|
+| 2026-12-01 | Moved all original files, unmodified, into `reference/`. Added the `plugin/` and `analysis/` folders, a new top-level `README.md`, this `NOTICE.md` and a `.gitignore`. The original top-level README is preserved as `reference/README.md`. |
+
+Files added later in `plugin/` and `analysis/` are original work by aaackermannn unless their header says otherwise. Any file ported from `reference/` names its source in its header.

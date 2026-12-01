@@ -1,94 +1,40 @@
-# Wave Digital Filter (WDF) Modeling of MXR Distortion+
+# MXR Distortion+ — WDF model → real-time plugin
 
-## Project Overview
-This project is part of the **Sound Analysis, Synthesis, and Processing (SSSP)** course at **Politecnico di Milano**. The objective is to model the clipping stage of the famous **MXR Distortion+** guitar pedal using the **Wave Digital Filter (WDF)** approach. The implementation is based on the analog electrical circuit shown below:
+A Wave Digital Filter (WDF) model of the MXR Distortion+ guitar pedal, extended from an offline MATLAB study into a real-time audio plugin.
 
-![Analog Circuit](ReadmeFiles/analogCircuit.png)
+![Analog circuit of the clipping stage](reference/ReadmeFiles/analogCircuit.png)
 
-## Project Structure
-The project consists of the following key components:
+## Based on
 
-- **Analog Circuit Description:**  
-  The MXR Distortion+ pedal consists of three main sections:
-  1. **Op-amp stage:** Provides high input impedance and amplification.
-  2. **Clipping stage:** Implements distortion using antiparallel diodes.
-  3. **Power supply stage:** Supplies the necessary operating voltage.
+This repository is a fork of **[AngeloAntona/WDF_Distortion](https://github.com/AngeloAntona/WDF_Distortion)** by **Angelo Antona**. That project is a homework for the *Sound Analysis, Synthesis and Processing* course at Politecnico di Milano. It models the **clipping stage** of the pedal in MATLAB and validates it against a Simscape simulation.
 
-- **Wave Digital Filter (WDF) Implementation:**  
-  The analog circuit is translated into a WDF model using port-wise wave variable representation and the scattering relations for the elements.
+The original work is kept **unchanged** in [`reference/`](reference). Its own README with the WDF scheme, adaptation conditions and results is [`reference/README.md`](reference/README.md), and the full report is [`reference/HOMEWORK_SASP2.pdf`](reference/HOMEWORK_SASP2.pdf).
 
-## Repository Contents
+What is new in this fork is listed below and in [NOTICE.md](NOTICE.md).
 
-| File                   | Description                                           |
-|-----------------------|-------------------------------------------------------|
-| `finalCode.m`          | The main MATLAB script implementing the WDF model.    |
-| `antiparallel_diodes.m`| Function modeling the antiparallel diode pair.        |
-| `Lambert_W_Fritsch.m`  | Implementation of the Lambert W function for diode modeling. |
-| `diode_clipper_SSC.slx`| Simulink model of the analog reference circuit.        |
-| `ssc_output.mat`       | Ground-truth output from Simscape simulation.         |
-| `HOMEWORK_SASP2.pdf`   | The project report with detailed explanations and results. |
+## Repository layout
 
-## Technical Implementation Details
+| Folder | Author | Contents |
+|---|---|---|
+| [`reference/`](reference) | Angelo Antona (original, unmodified) | MATLAB WDF model, Simscape ground truth, report |
+| [`plugin/`](plugin) | aaackermannn | Real-time C++ / JUCE plugin (VST3, Standalone) |
+| [`analysis/`](analysis) | aaackermannn | Validation, solver comparison, aliasing study, audio examples |
 
-### 1. WDF Scheme Description
+## Roadmap — contributions of this fork
 
-- **Root:** The root of the WDF is the nonlinear port element, which in this case consists of the two antiparallel diodes (𝐷1, 𝐷2).
+1. **Real-time port.** Port the WDF clipping stage to C++ and wrap it in a JUCE plugin.
+2. **Full pedal.** Add the op-amp gain stage with the *Distortion* control and an output level, beyond the clipping stage.
+3. **Anti-aliasing.** Add oversampling and measure aliasing at several oversampling factors.
+4. **Nonlinear solvers.** Compare Lambert W, Newton–Raphson and table lookup for accuracy against Simscape and for CPU cost.
+5. **Validation.** Match the plugin's offline render to the MATLAB reference, and explain the periodic error spikes reported in the original.
+6. **Sound examples.** Provide dry and processed guitar recordings.
 
-- **Parallel Junctions (𝑷𝟏 and 𝑷𝟐):**  
-  - 𝑷𝟏: Connected to the root, 𝑷𝟐, and the series junction 𝑺𝟏.  
-  - 𝑷𝟐: Connected to capacitor 𝐶2 and the output resistor 𝑅𝑜𝑢𝑡, forming a parallel network.  
+Progress is tracked in [`plugin/README.md`](plugin/README.md) and [`analysis/README.md`](analysis/README.md).
 
-- **Series Junctions (𝑺𝟏 and 𝑺𝟐):**  
-  - 𝑺𝟏: Connected to 𝑷𝟏 and attached to 𝐶1 and 𝑺𝟐.  
-  - 𝑺𝟐: Connected to resistor 𝑅1 and the input signal 𝑉𝑖𝑛 and 𝑅𝑖𝑛.
+## Running the reference model
 
-![WDF Scheme](ReadmeFiles/WDFscheme.png)
+Open MATLAB in `reference/Code/` and run `finalCode.m`. It loads `ssc_output.mat` from the same folder.
 
----
+## License
 
-### 2. Setting of Free Parameters
-
-The adaptation conditions for the ports are as follows:
-
-$$
-Z_{11} = R1, \quad Z_{12} = R_{\text{in}}, \quad Z_{9} = \frac{T_s}{2C_1}, \quad Z_{6} = R_{\text{out}}, \quad Z_{5} = \frac{T_s}{2C_2}
-$$
-
-To make the ports reflection-free, the following calculations are made:
-
-$$
-Z_{10} = Z_{11} + Z_{12}, \quad Z_{8} = Z_{10}, \quad Z_{7} = Z_{8} + Z_{9}, \quad Z_{4} = \frac{Z_5 \cdot Z_6}{Z_5 + Z_6}, \quad Z_{3} = Z_4, \quad Z_{2} = Z_{7}, \quad Z_{1} = \frac{Z_{3} \cdot Z_{2}}{Z_{3} + Z_{2}}
-$$
-
----
-
-### 3. Computation of Scattering Matrices
-
-The scattering matrices for the adaptors are computed as follows:
-
-```matlab
-% Series adaptor S2 (port 10, 11, 12)
-gammaSer2 = Z11/(Z11+Z12);
-Sser2 = [ 0, -1, -1;
-         -gammaSer2, (1-gammaSer2), -gammaSer2;
-          (gammaSer2-1), (gammaSer2-1), gammaSer2];
-
-% Parallel adaptor P1 (port 1, 2, 3)
-gammaPar1 = Z2/(Z2+Z3);
-Spar1 = [ 0, (1-gammaPar1), gammaPar1;
-          1, -gammaPar1, gammaPar1;
-          1, (1-gammaPar1), (gammaPar1-1)];
-```
-### 4. Results and Plots
-
-The plot comparing the output signal with the ground-truth signal is shown below:
-
-![Output Comparison](ReadmeFiles/comparisonPlot.png)
-
-The output signal matches the ground truth with an MSE value of 2.0941e-07, indicating high accuracy. The plot of the error signal reveals periodic spikes occurring approximately every 0.01257 seconds, but they do not significantly affect the overall results.
-
-![Error](ReadmeFiles/ErrorPlot.png)
-
-### 5. Conclusions
-
-The implemented WDF for the MXR Distortion+ Clipping Stage successfully models the analog circuit with a very low Mean Squared Error (MSE). The use of reflection-free ports ensures stability and correct wave interaction.
+GPL-3.0, the same as the original. See [LICENSE](LICENSE).
