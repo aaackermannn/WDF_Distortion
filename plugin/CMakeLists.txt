@@ -56,7 +56,8 @@ juce_add_plugin(WDFDistortionPlus
 
 target_sources(WDFDistortionPlus
     PRIVATE
-        src/PluginProcessor.cpp)
+        src/PluginProcessor.cpp
+        src/PluginEditor.cpp)
 
 target_compile_definitions(WDFDistortionPlus
     PUBLIC

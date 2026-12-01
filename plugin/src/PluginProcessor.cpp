@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 #include <algorithm>
 
@@ -145,6 +146,7 @@ void WDFDistortionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     if (numChannels == 0)
         return;
     juce::dsp::AudioBlock<float> fullBlock (buffer);
+    float inPeak = 0.0f;
 
     // Processed in chunks of kChunk samples: hosts may send blocks larger than
     // announced, and the oversamplers are initialised for kChunk samples.
@@ -165,6 +167,7 @@ void WDFDistortionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
                 for (int i = 0; i < n; ++i)
                 {
                     const double volts = static_cast<double> (data[i]) * inGainChunk[static_cast<size_t> (i)];
+                    inPeak = std::max (inPeak, static_cast<float> (std::abs (volts)));
                     data[i] = static_cast<float> (p.processSample (volts));
                 }
             }
@@ -176,7 +179,10 @@ void WDFDistortionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         {
             auto* data = buffer.getWritePointer (ch, start);
             for (int i = 0; i < n; ++i)
+            {
                 data[i] = static_cast<float> (static_cast<double> (data[i]) * inGainChunk[static_cast<size_t> (i)]);
+                inPeak = std::max (inPeak, std::abs (data[i]));
+            }
         }
 
         auto block = fullBlock.getSubBlock (static_cast<size_t> (start), static_cast<size_t> (n))
@@ -194,11 +200,18 @@ void WDFDistortionProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
 
         os.processSamplesDown (block);
     }
+
+    // Peak levels for the editor's meters (the editor resets them when it reads).
+    float outPeak = 0.0f;
+    for (int ch = 0; ch < numChannels; ++ch)
+        outPeak = std::max (outPeak, buffer.getMagnitude (ch, 0, numSamples));
+    inputPeak.store (std::max (inputPeak.load (std::memory_order_relaxed), inPeak), std::memory_order_relaxed);
+    outputPeak.store (std::max (outputPeak.load (std::memory_order_relaxed), outPeak), std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* WDFDistortionProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor (*this);
+    return new WDFDistortionEditor (*this);
 }
 
 void WDFDistortionProcessor::getStateInformation (juce::MemoryBlock& destData)

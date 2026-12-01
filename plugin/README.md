@@ -2,7 +2,7 @@
 
 Real-time C++ port of the WDF model in [`../reference/Code`](../reference/Code), packaged as a VST3 / Standalone plugin with JUCE.
 
-**Status:** phase 6 done — the full pedal (op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch) with 1x / 2x / 4x / 8x oversampling and a choice of diode solvers (default: lookup table). Tested headless; frequency response, aliasing and solvers are measured in `analysis/`.
+**Status:** phase 7 done — custom editor; the full pedal (op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch) with 1x / 2x / 4x / 8x oversampling and a choice of diode solvers (default: lookup table). Tested headless; frequency response, aliasing and solvers are measured in `analysis/`.
 
 ## Building
 
@@ -42,7 +42,9 @@ guitar -> input network + 741 gain stage (Distortion) -> rail limit +-4.5 V
 - The pedal output is a real pedal level: with the op-amp at its ±4.5 V limit the clipper output peaks at about 0.54 V with Si diodes (−5.4 dBFS) and 0.21 V with Ge (−13.5 dBFS), at Output 10. There is no extra makeup gain, so the Ge setting is clearly quieter, as on the real pedal with low-drop diodes.
 - No DC blocker: C2 and C4 are in series with the signal path, so DC cannot reach the output.
 - Latency: that of the oversampling filters, reported with `setLatencySamples`. Changing the factor re-prepares the pedal (its state resets, as after a sample-rate change). Aliasing and CPU cost per factor: [`../analysis/aliasing/README.md`](../analysis/aliasing/README.md).
-- Editor: JUCE's generic editor until phase 7.
+- Editor (phase 7, `src/PluginEditor.*`): a custom `LookAndFeel` with three knobs (Input, Distortion, Output), segmented switches for the diodes and the oversampling factor, peak meters for the pedal input (in dBV, i.e. volts after the Input trim) and the output (dBFS), the reported latency and the diode solver the build uses. All controls are bound to the same parameters as the host automation. The design is the project's own and does not reproduce the look of the original pedal.
+
+![Editor](../docs/images/editor.png)
 
 ### Loading it in FL Studio
 
@@ -72,6 +74,7 @@ ctest --test-dir plugin/build -C Release --output-on-failure
 | `pedal_aliasing_decreases` | aliasing falls with every doubling of the factor and is ≥ 40 dB lower at 8x than at 1x (`analysis/aliasing/aliasing.py`) |
 | `pedal_opamp_render` | measures the response of the C++ op-amp stage from its impulse response (44.1 / 48 / 96 kHz, Distortion 0 … 10) |
 | `pedal_opamp_matches_analytic` | that response against the analytic H(s) (`analysis/pedal/freq_response.py`): relative error vs the bilinear transform < 1e-6 (measured 1.2e-9), error vs H(s) < 0.2 dB below 5 kHz (measured ≤ 0.031 dB) |
+| `wdf_editor_smoke` | creates the editor without a host, runs audio so that the meters move, renders it offscreen to PNG (`wdf_render_editor <file.png>`, which also produced `docs/images/editor.png`), changes parameters while it exists and destroys it |
 | `wdf_matches_python_reference` | the render against `analysis/reference_model/wdf_reference.py` (max abs. error < 1e-9 V) and against Simscape (same MSE). Needs the venv in `analysis/.venv`; another interpreter can be set with `-DWDF_PYTHON=...` |
 
 Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 samples bit-identical** to the Python port, MSE vs Simscape 2.094051e-07, about 99 ns/sample with the Lambert W (Fritsch) solver.
@@ -99,6 +102,7 @@ Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 sam
 - [x] Oversampling (1x / 2x / 4x / 8x) to reduce aliasing (phase 5)
 - [x] Parameter smoothing, sample-rate independence
 - [x] Listening check in FL Studio (phase 3)
+- [x] Custom editor: knobs, diode / oversampling switches, level meters (phase 7)
 - [x] Unit test: offline render must match the MATLAB reference within a set MSE (CTest, bit-identical to the Python port)
 
 ## Layout
@@ -108,7 +112,8 @@ plugin/
   CMakeLists.txt
   lib/JUCE/            git submodule
   src/
-    PluginProcessor.*  audio callback, parameters
+    PluginProcessor.*  audio callback, parameters, oversampling, meters
+    PluginEditor.*     GUI: LookAndFeel, knobs, switches, meters
     wdf/               WDF clipping stage, diode solvers, diode models
     pedal/             circuit values, op-amp stage, full pedal (DistortionPlus)
   tests/

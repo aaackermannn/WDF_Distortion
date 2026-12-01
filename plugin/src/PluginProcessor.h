@@ -57,6 +57,12 @@ public:
 
     juce::AudioProcessorValueTreeState& getParameters() noexcept { return parameters; }
 
+    // Peak levels since the last read, for the editor's meters: the input in
+    // volts after the Input trim, and the output in full scale. Read with
+    // exchange (0) from the message thread.
+    std::atomic<float> inputPeak { 0.0f };
+    std::atomic<float> outputPeak { 0.0f };
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 private:
