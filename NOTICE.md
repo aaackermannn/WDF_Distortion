@@ -16,5 +16,6 @@ All modifications are by **aaackermannn**.
 | Date | Change |
 |---|---|
 | 2026-12-01 | Moved all original files, unmodified, into `reference/`. Added the `plugin/` and `analysis/` folders, a new top-level `README.md`, this `NOTICE.md` and a `.gitignore`. The original top-level README is preserved as `reference/README.md`. |
+| 2026-12-01 | Phase 0 — environment. Added `docs/IMPLEMENTATION_PLAN.md`; the Python analysis environment (`analysis/requirements.txt`); JUCE 8.0.17-security as a git submodule in `plugin/lib/JUCE`; a pass-through VST3/Standalone plugin skeleton (`plugin/CMakeLists.txt`, `plugin/src/PluginProcessor.*`). |
 
 Files added later in `plugin/` and `analysis/` are original work by aaackermannn unless their header says otherwise. Any file ported from `reference/` names its source in its header.

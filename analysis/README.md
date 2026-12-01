@@ -2,7 +2,20 @@
 
 Offline experiments that validate and compare the models. Each experiment gets its own folder with its script, figures and a short write-up of the results.
 
-**Status:** not started.
+**Status:** environment ready; experiments not started.
+
+## Environment
+
+Python 3.14. Package versions are pinned in [`requirements.txt`](requirements.txt).
+
+```
+python -m venv analysis/.venv
+analysis/.venv/Scripts/python -m pip install -r analysis/requirements.txt
+```
+
+`h5py` is needed because `reference/Code/ssc_output.mat` is saved as MATLAB v7.3 (HDF5), which `scipy.io.loadmat` cannot read.
+
+- [x] **Environment** — venv with numpy, scipy, h5py, matplotlib, soundfile
 
 ## Planned experiments
 
