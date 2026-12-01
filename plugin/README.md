@@ -2,7 +2,7 @@
 
 Real-time C++ port of the WDF model in [`../reference/Code`](../reference/Code), packaged as a VST3 / Standalone plugin with JUCE.
 
-**Status:** phase 3 done — MVP plugin: the WDF clipping stage with Input and Output controls. Tested headless and confirmed by ear in FL Studio.
+**Status:** phase 4 done — the full pedal: op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch. Tested headless; the frequency response matches the analytic transfer function.
 
 ## Building
 
@@ -18,25 +18,29 @@ Output: `plugin/build/WDFDistortionPlus_artefacts/Release/VST3/` and `.../Standa
 
 On Windows, keep the repository at a short path: long paths are not enabled by default, and MSBuild/pip fail with `WinError 206` when a path exceeds 260 characters.
 
-## Using the plugin (phase 3 MVP)
+## Using the plugin
 
-**Level convention: 0 dBFS = 1 V.** A full-scale digital sample (|x| = 1.0) enters the clipping stage as 1 V when *Input* is at 0 dB. The stage halves the signal (R1 / Rout divider) and the 1N914 diodes limit it to about ±0.5 V. Measured peak compression of a 220 Hz sine at Input = 0 dB (`wdf_reference.py`):
+The plugin models the whole MXR Distortion+ (see [`../analysis/pedal/README.md`](../analysis/pedal/README.md) for the circuit, the sources and the modelling choices):
 
-| Input peak | −12 dBFS | −6 dBFS | −3 dBFS | 0 dBFS | +6 dBFS | +12 dBFS |
-|---|---|---|---|---|---|---|
-| Compression | 0.02 dB | 0.11 dB | 0.49 dB | 1.8 dB | 6.4 dB | 11.6 dB |
+```
+guitar -> input network + 741 gain stage (Distortion) -> rail limit +-4.5 V
+       -> WDF clipping stage (C4, R5, C5, diodes) -> Output pot
+```
 
-So a guitar track peaking around −12 dBFS passes almost clean at 0 dB. Turn *Input* up to drive the diodes. Phase 4 adds the op-amp gain stage of the real pedal in front of the clipper.
+**Level convention: 0 dBFS = 1 V** at the pedal input when *Input* is at 0 dB. A guitar DI track peaking around −20 … −12 dBFS is therefore 0.1–0.25 V, a realistic pickup level.
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| Input | −24 … +36 dB | 0 dB | gain from the digital signal to volts at the clipper input |
-| Output | −36 … +12 dB | 0 dB | gain after the clipping stage |
+| Input | −24 … +24 dB | 0 dB | digital level → volts at the pedal input |
+| Distortion | 0 … 10 | 5 | Distortion pot (1 MΩ, audio taper): op-amp gain 6.0 … 46.6 dB |
+| Output | 0 … 10 | 7 | Output pot (10 kΩ, audio taper): wiper fraction of the clipper output |
+| Diode | Si 1N914 / Ge 1N34A | Ge 1N34A | clipping diodes; Si is the reference model, Ge is closer to the original pedal (1N270) |
 
-- One `DiodeClipperWDF` per channel (mono or stereo, input layout = output layout). It is prepared at the host sample rate, so it is sample-rate independent.
-- Both gains are smoothed over 50 ms (`juce::SmoothedValue`, multiplicative, i.e. linear in dB).
-- No DC blocker: C1 is in series with the source and Rout returns the output node to ground, so the stage cannot pass DC, and the antiparallel diodes are symmetric.
-- Latency: 0 samples. Editor: JUCE's generic editor for now.
+- One `pedal::DistortionPlus` per channel (mono or stereo, input layout = output layout), prepared at the host sample rate.
+- Input is smoothed over 50 ms (`juce::SmoothedValue`, multiplicative). Distortion and Output are ramped over 50 ms inside the pedal core. The Diode switch cross-fades over 20 ms between two clipper instances that start from the same capacitor states.
+- The pedal output is a real pedal level: with the op-amp at its ±4.5 V limit the clipper output peaks at about 0.54 V with Si diodes (−5.4 dBFS) and 0.21 V with Ge (−13.5 dBFS), at Output 10. There is no extra makeup gain, so the Ge setting is clearly quieter, as on the real pedal with low-drop diodes.
+- No DC blocker: C2 and C4 are in series with the signal path, so DC cannot reach the output.
+- Latency: 0 samples. Editor: JUCE's generic editor until phase 7.
 
 ### Loading it in FL Studio
 
@@ -57,7 +61,10 @@ ctest --test-dir plugin/build -C Release --output-on-failure
 |---|---|
 | `wdf_unit` | Lambert W against scipy values, overflow guard up to \|a\| = 1e5 V, odd symmetry and monotonicity of the diode root, finite clipped output at 44.1–384 kHz and up to 1000 V input, no heap allocation in `processSample()` |
 | `wdf_render_reference` | renders the reference signal of `finalCode.m` (96 kHz, 440 Hz, 1.5 V, 1 s) to CSV |
-| `wdf_plugin` | the JUCE processor without a host: equals the WDF core exactly at 0 dB / 0 dB; no clicks when Input or Output change at 44.1 / 48 / 96 kHz with block sizes 512 and 37 (largest sample step during the 50 ms ramp ≤ 1.1 × steady state; a hard gain step scores 7–15); blocks larger than announced; mono layout; state save / restore; zero latency |
+| `wdf_unit` (pedal part) | audio taper and pot mapping; the op-amp stage blocks DC; the full pedal stays finite and below 1 V for inputs up to 100 V at maximum Distortion, at 44.1 / 48 / 96 kHz, with Ge clipping lower than Si; small-signal gain at minimum Distortion; diode switch completes; no allocation while ramping or switching |
+| `wdf_plugin` | the JUCE processor without a host: equals the pedal core bit for bit at default settings; no clicks when Input, Distortion, Output or Diode change at 44.1 / 48 / 96 kHz with block sizes 512 and 37 (largest sample step during the change ≤ 1.1 × steady state, measured 0.92–1.04; hard steps used as negative controls score 6.8 and 14.3); blocks larger than announced; mono layout; state save / restore; zero latency |
+| `pedal_opamp_render` | measures the response of the C++ op-amp stage from its impulse response (44.1 / 48 / 96 kHz, Distortion 0 … 10) |
+| `pedal_opamp_matches_analytic` | that response against the analytic H(s) (`analysis/pedal/freq_response.py`): relative error vs the bilinear transform < 1e-6 (measured 1.2e-9), error vs H(s) < 0.2 dB below 5 kHz (measured ≤ 0.031 dB) |
 | `wdf_matches_python_reference` | the render against `analysis/reference_model/wdf_reference.py` (max abs. error < 1e-9 V) and against Simscape (same MSE). Needs the venv in `analysis/.venv`; another interpreter can be set with `-DWDF_PYTHON=...` |
 
 Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 samples bit-identical** to the Python port, MSE vs Simscape 2.094051e-07, about 99 ns/sample with the Lambert W (Fritsch) solver.
@@ -76,15 +83,16 @@ Result on the development machine (MSVC 2026, Release, x64): **96001 / 96001 sam
 - [x] WDF clipping stage ported from `finalCode.m` (adaptors S1, S2, P1, P2, root = antiparallel diodes)
 - [x] Diode nonlinearity: Lambert W (as in the reference), with an overflow guard
 - [ ] Alternative nonlinear solvers (phase 6)
-- [ ] Op-amp gain stage with the *Distortion* control
-- [x] Input / output trim (0 dBFS = 1 V)
-- [ ] Output level of the pedal (phase 4)
+- [x] Op-amp gain stage with the *Distortion* control (phase 4)
+- [x] Input trim (0 dBFS = 1 V)
+- [x] Output pot of the pedal (phase 4)
+- [x] Diode switch Si 1N914 / Ge 1N34A (phase 4)
 - [ ] Oversampling (1x / 2x / 4x / 8x) to reduce aliasing
 - [x] Parameter smoothing, sample-rate independence
 - [x] Listening check in FL Studio (phase 3)
 - [x] Unit test: offline render must match the MATLAB reference within a set MSE (CTest, bit-identical to the Python port)
 
-## Layout (planned)
+## Layout
 
 ```
 plugin/
@@ -92,7 +100,7 @@ plugin/
   lib/JUCE/            git submodule
   src/
     PluginProcessor.*  audio callback, parameters
-    PluginEditor.*     GUI
-    wdf/               WDF elements, adaptors, diode root
+    wdf/               WDF clipping stage, diode solvers, diode models
+    pedal/             circuit values, op-amp stage, full pedal (DistortionPlus)
   tests/
 ```

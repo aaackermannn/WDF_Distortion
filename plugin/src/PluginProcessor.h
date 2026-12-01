@@ -3,22 +3,25 @@
 
 #pragma once
 
-#include "wdf/DiodeClipperWDF.h"
+#include "pedal/DistortionPlus.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
 #include <vector>
 
-// Phase 3 MVP: the WDF clipping stage of the MXR Distortion+ with Input and
-// Output gain. Level convention: a full-scale digital sample (0 dBFS, |x| = 1)
-// is 1 V at the input of the clipping stage.
+// The full MXR Distortion+ (op-amp gain stage + WDF clipping stage) with the
+// pedal's Distortion and Output knobs, a diode switch and an Input trim.
+// Level convention: a full-scale digital sample (0 dBFS, |x| = 1) is 1 V at
+// the pedal input when Input is at 0 dB.
 class WDFDistortionProcessor final : public juce::AudioProcessor
 {
 public:
     // Parameter IDs (stable: they are stored in host sessions).
     static constexpr const char* kInputId = "input";
+    static constexpr const char* kDistortionId = "distortion";
     static constexpr const char* kOutputId = "output";
+    static constexpr const char* kDiodeId = "diode";
 
     WDFDistortionProcessor();
     ~WDFDistortionProcessor() override = default;
@@ -53,20 +56,20 @@ public:
 
 private:
     static constexpr int kMaxChannels = 2;
-    static constexpr int kChunk = 256;          // gains are computed per chunk of samples
-    static constexpr double kSmoothingSeconds = 0.05;
+    static constexpr int kChunk = 256; // input gain is computed per chunk of samples
 
     juce::AudioProcessorValueTreeState parameters;
     std::atomic<float>* inputDb = nullptr;
-    std::atomic<float>* outputDb = nullptr;
+    std::atomic<float>* distortionKnob = nullptr;
+    std::atomic<float>* outputKnob = nullptr;
+    std::atomic<float>* diodeChoice = nullptr;
 
-    std::array<wdf::DiodeClipperWDF, kMaxChannels> clippers;
+    std::array<pedal::DistortionPlus, kMaxChannels> pedals;
 
     juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> inputGain { 1.0 };
-    juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> outputGain { 1.0 };
-
     std::array<double, kChunk> inGainChunk {};
-    std::array<double, kChunk> outGainChunk {};
+
+    void pushParametersToPedals() noexcept;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WDFDistortionProcessor)
 };

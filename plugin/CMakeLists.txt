@@ -14,7 +14,9 @@ option(WDF_BUILD_TESTS "Build the WDF core tests (CTest)" ON)
 add_library(wdf_core STATIC
     src/wdf/DiodeClipperWDF.cpp
     src/wdf/DiodeSolver.cpp
-    src/wdf/LambertW.cpp)
+    src/wdf/LambertW.cpp
+    src/pedal/OpAmpStage.cpp
+    src/pedal/DistortionPlus.cpp)
 target_include_directories(wdf_core PUBLIC src)
 target_compile_features(wdf_core PUBLIC cxx_std_20)
 # No fast-math: the port must match the MATLAB/Python reference bit for bit.

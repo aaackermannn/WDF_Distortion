@@ -51,6 +51,14 @@ public:
     // Clears the capacitor states.
     void reset() noexcept;
 
+    // Copies the capacitor states (for an instance prepared at the same rate).
+    // Used to switch diodes without a jump in the capacitor voltages.
+    void copyStateFrom (const DiodeClipperWDF& other) noexcept
+    {
+        b5_ = other.b5_;
+        b9_ = other.b9_;
+    }
+
     // Input voltage [V] -> output voltage [V].
     double processSample (double vin) noexcept
     {

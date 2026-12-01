@@ -1,0 +1,180 @@
+{
+  "tolerances": {
+    "rel_bilinear": 1e-06,
+    "db_analog_below_hz": 5000.0,
+    "db_analog": 0.2
+  },
+  "cases": [
+    {
+      "fs": 44100.0,
+      "d": 0.0,
+      "rv_ohm": 1000000.0,
+      "peak_gain_db": 5.905076971230709,
+      "peak_freq_hz": 522.5212248,
+      "max_rel_err_vs_bilinear": 1.1900157276548218e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.031445300252492814,
+      "max_abs_db_err_vs_analog_full": 10.948121995096512,
+      "db_err_vs_analog_at_10k": -0.5375693662058503
+    },
+    {
+      "fs": 44100.0,
+      "d": 0.25,
+      "rv_ohm": 325000.0,
+      "peak_gain_db": 12.016110060681617,
+      "peak_freq_hz": 556.9488223,
+      "max_rel_err_vs_bilinear": 1.1900499515174252e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.031443986923083145,
+      "max_abs_db_err_vs_analog_full": 10.948121047164285,
+      "db_err_vs_analog_at_10k": -0.537568109934072
+    },
+    {
+      "fs": 44100.0,
+      "d": 0.5,
+      "rv_ohm": 100000.0,
+      "peak_gain_db": 20.36008579046363,
+      "peak_freq_hz": 766.2527726,
+      "max_rel_err_vs_bilinear": 1.1901836210742803e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.03143037996126807,
+      "max_abs_db_err_vs_analog_full": 10.948111225562359,
+      "db_err_vs_analog_at_10k": -0.5375550936963788
+    },
+    {
+      "fs": 44100.0,
+      "d": 0.75,
+      "rv_ohm": 25000.0,
+      "peak_gain_db": 30.650620633756418,
+      "peak_freq_hz": 1360.737155,
+      "max_rel_err_vs_bilinear": 1.190664487193772e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.03125702238932959,
+      "max_abs_db_err_vs_analog_full": 10.94798603180724,
+      "db_err_vs_analog_at_10k": -0.5373891938084115
+    },
+    {
+      "fs": 44100.0,
+      "d": 1.0,
+      "rv_ohm": 0.0,
+      "peak_gain_db": 46.13131916323425,
+      "peak_freq_hz": 3324.552508,
+      "max_rel_err_vs_bilinear": 1.1942402852794594e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.02406693856370623,
+      "max_abs_db_err_vs_analog_full": 10.942688549593175,
+      "db_err_vs_analog_at_10k": -0.5303949438460169
+    },
+    {
+      "fs": 48000.0,
+      "d": 0.0,
+      "rv_ohm": 1000000.0,
+      "peak_gain_db": 5.905090618281902,
+      "peak_freq_hz": 511.9856695,
+      "max_rel_err_vs_bilinear": 1.1330508618866063e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.026737469782132095,
+      "max_abs_db_err_vs_analog_full": 11.203385772493561,
+      "db_err_vs_analog_at_10k": -0.43224943519578773
+    },
+    {
+      "fs": 48000.0,
+      "d": 0.25,
+      "rv_ohm": 325000.0,
+      "peak_gain_db": 12.016116372877192,
+      "peak_freq_hz": 546.1078571,
+      "max_rel_err_vs_bilinear": 1.1330830990502802e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.026736359119862385,
+      "max_abs_db_err_vs_analog_full": 11.203384972342501,
+      "db_err_vs_analog_at_10k": -0.43224836438090813
+    },
+    {
+      "fs": 48000.0,
+      "d": 0.5,
+      "rv_ohm": 100000.0,
+      "peak_gain_db": 20.36008839781905,
+      "peak_freq_hz": 754.0176705,
+      "max_rel_err_vs_bilinear": 1.1331884164841698e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.026724851922104165,
+      "max_abs_db_err_vs_analog_full": 11.203376681910946,
+      "db_err_vs_analog_at_10k": -0.4322372696652736
+    },
+    {
+      "fs": 48000.0,
+      "d": 0.75,
+      "rv_ohm": 25000.0,
+      "peak_gain_db": 30.650616981140764,
+      "peak_freq_hz": 1347.618926,
+      "max_rel_err_vs_bilinear": 1.1335880877385858e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.02657824586309232,
+      "max_abs_db_err_vs_analog_full": 11.20327100535805,
+      "db_err_vs_analog_at_10k": -0.4320958611459469
+    },
+    {
+      "fs": 48000.0,
+      "d": 1.0,
+      "rv_ohm": 0.0,
+      "peak_gain_db": 46.13129646306194,
+      "peak_freq_hz": 3325.49101,
+      "max_rel_err_vs_bilinear": 1.136482739858254e-09,
+      "max_abs_db_err_vs_analog_below_5k": 0.020497311917473837,
+      "max_abs_db_err_vs_analog_full": 11.198798898245855,
+      "db_err_vs_analog_at_10k": -0.4261348274978897
+    },
+    {
+      "fs": 96000.0,
+      "d": 0.0,
+      "rv_ohm": 1000000.0,
+      "peak_gain_db": 5.905089392803472,
+      "peak_freq_hz": 513.825769,
+      "max_rel_err_vs_bilinear": 6.353507563377647e-10,
+      "max_abs_db_err_vs_analog_below_5k": 0.006317064861852906,
+      "max_abs_db_err_vs_analog_full": 12.465367820310544,
+      "db_err_vs_analog_at_10k": -0.09141778566020277
+    },
+    {
+      "fs": 96000.0,
+      "d": 0.25,
+      "rv_ohm": 325000.0,
+      "peak_gain_db": 12.016115416370251,
+      "peak_freq_hz": 551.2722919,
+      "max_rel_err_vs_bilinear": 6.353369978549647e-10,
+      "max_abs_db_err_vs_analog_below_5k": 0.006316784984038648,
+      "max_abs_db_err_vs_analog_full": 12.46536762027274,
+      "db_err_vs_analog_at_10k": -0.09141750812224665
+    },
+    {
+      "fs": 96000.0,
+      "d": 0.5,
+      "rv_ohm": 100000.0,
+      "peak_gain_db": 20.36005058357526,
+      "peak_freq_hz": 783.6417799,
+      "max_rel_err_vs_bilinear": 6.353537373498338e-10,
+      "max_abs_db_err_vs_analog_below_5k": 0.006313885268625086,
+      "max_abs_db_err_vs_analog_full": 12.465365547662756,
+      "db_err_vs_analog_at_10k": -0.09141463255469048
+    },
+    {
+      "fs": 96000.0,
+      "d": 0.75,
+      "rv_ohm": 25000.0,
+      "peak_gain_db": 30.650604257645067,
+      "peak_freq_hz": 1375.68769,
+      "max_rel_err_vs_bilinear": 6.354166424979446e-10,
+      "max_abs_db_err_vs_analog_below_5k": 0.006276942442223543,
+      "max_abs_db_err_vs_analog_full": 12.465339128211376,
+      "db_err_vs_analog_at_10k": -0.09137798227938011
+    },
+    {
+      "fs": 96000.0,
+      "d": 1.0,
+      "rv_ohm": 0.0,
+      "peak_gain_db": 46.13121673840623,
+      "peak_freq_hz": 3432.997899,
+      "max_rel_err_vs_bilinear": 6.358508158662901e-10,
+      "max_abs_db_err_vs_analog_below_5k": 0.004745680114332629,
+      "max_abs_db_err_vs_analog_full": 12.464220599473435,
+      "db_err_vs_analog_at_10k": -0.08983381716178673
+    }
+  ],
+  "hf_gain_limits": {
+    "min": 1.9953219866626855,
+    "min_db": 6.000259762334423,
+    "max": 213.7659574468085,
+    "max_db": 46.59877088647623
+  }
+}

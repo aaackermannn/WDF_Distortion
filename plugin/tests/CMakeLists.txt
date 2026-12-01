@@ -43,3 +43,15 @@ target_link_libraries(wdf_plugin_tests PRIVATE
     juce::juce_dsp
     juce::juce_recommended_config_flags)
 add_test(NAME wdf_plugin COMMAND wdf_plugin_tests)
+
+# Phase 4: frequency response of the op-amp stage vs the analytic H(s).
+add_executable(pedal_opamp_response render_opamp_response.cpp)
+target_link_libraries(pedal_opamp_response PRIVATE wdf_core)
+set(PEDAL_RESPONSE_CSV "${CMAKE_CURRENT_BINARY_DIR}/opamp_response.csv")
+add_test(NAME pedal_opamp_render COMMAND pedal_opamp_response "${PEDAL_RESPONSE_CSV}")
+set_tests_properties(pedal_opamp_render PROPERTIES FIXTURES_SETUP pedal_response)
+if(EXISTS "${WDF_PYTHON}")
+    add_test(NAME pedal_opamp_matches_analytic
+             COMMAND "${WDF_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/../../analysis/pedal/freq_response.py" "${PEDAL_RESPONSE_CSV}")
+    set_tests_properties(pedal_opamp_matches_analytic PROPERTIES FIXTURES_REQUIRED pedal_response)
+endif()

@@ -5,6 +5,7 @@
 
 #include "wdf/DiodeClipperWDF.h"
 #include "wdf/LambertW.h"
+#include "pedal/DistortionPlus.h"
 
 #include <cmath>
 #include <cstdio>
@@ -182,11 +183,110 @@ static void testClipper()
     CHECK (gAllocations == before);
 }
 
+static double peakOfPedal (pedal::DistortionPlus& p, double fs, double amp, double freq, int n)
+{
+    double pk = 0.0;
+    for (int k = 0; k < n; ++k)
+    {
+        const double y = p.processSample (amp * std::sin (2.0 * 3.141592653589793 * freq * k / fs));
+        if (! std::isfinite (y))
+            return NAN;
+        if (k > n / 2)
+            pk = std::max (pk, std::abs (y));
+    }
+    return pk;
+}
+
+static void testPedal()
+{
+    // Taper and pot mapping.
+    CHECK (pedal::audioTaper (0.0) == 0.0);
+    CHECK (std::abs (pedal::audioTaper (1.0) - 1.0) < 1e-15);
+    CHECK (std::abs (pedal::audioTaper (0.5) - 0.1) < 1e-12);
+    const pedal::PedalCircuit c;
+    CHECK (std::abs (pedal::distortionResistance (c, 0.0) - 1e6) < 1e-6);
+    CHECK (pedal::distortionResistance (c, 1.0) == 0.0);
+
+    // Op-amp stage blocks DC.
+    {
+        pedal::OpAmpStage s;
+        s.prepare (48000.0);
+        s.setDistortion (1.0);
+        s.reset();
+        double y = 0.0;
+        for (int k = 0; k < 48000 * 3; ++k)
+            y = s.process (1.0);
+        CHECK (std::abs (y) < 1e-6);
+    }
+
+    // Full pedal: finite and clipped at every extreme, Ge clips lower than Si.
+    for (double fs : { 44100.0, 48000.0, 96000.0 })
+    {
+        double peakSi = 0.0, peakGe = 0.0;
+        for (auto diode : { wdf::DiodeType::Si1N914, wdf::DiodeType::Ge1N34A })
+        {
+            for (double amp : { 0.1, 1.0, 100.0 })
+            {
+                pedal::DistortionPlus p;
+                p.setDiode (diode);
+                p.setDistortion (1.0);
+                p.setOutput (1.0);
+                p.prepare (fs);
+                const double pk = peakOfPedal (p, fs, amp, 440.0, static_cast<int> (fs / 5));
+                CHECK (std::isfinite (pk));
+                CHECK (pk < 1.0);
+                if (amp == 1.0)
+                    (diode == wdf::DiodeType::Si1N914 ? peakSi : peakGe) = pk;
+            }
+        }
+        CHECK (peakGe < peakSi);
+        CHECK (peakGe > 0.1);
+    }
+
+    // Output knob at 0 mutes; small signals at minimum Distortion pass with the
+    // stage's mid-band gain (about +6 dB) times the R5 / pot divider (about 1/2).
+    {
+        pedal::DistortionPlus p;
+        p.setDistortion (0.0);
+        p.setOutput (0.0);
+        p.prepare (48000.0);
+        CHECK (peakOfPedal (p, 48000.0, 0.5, 440.0, 9600) == 0.0);
+
+        pedal::DistortionPlus q;
+        q.setDiode (wdf::DiodeType::Si1N914);
+        q.setDistortion (0.0);
+        q.setOutput (1.0);
+        q.prepare (96000.0);
+        const double pk = peakOfPedal (q, 96000.0, 0.01, 1000.0, 96000);
+        CHECK (pk > 0.0095 && pk < 0.0101); // 0.01 V * 1.99 * 0.5
+    }
+
+    // Diode switch cross-fades and completes; knob ramps; nothing allocates.
+    {
+        pedal::DistortionPlus p;
+        p.setDiode (wdf::DiodeType::Si1N914);
+        p.prepare (48000.0);
+        const int before = gAllocations;
+        peakOfPedal (p, 48000.0, 0.3, 220.0, 4800);
+        p.setDiode (wdf::DiodeType::Ge1N34A);
+        p.setDistortion (0.9);
+        p.setOutput (0.3);
+        double y = 0.0;
+        for (int k = 0; k < 4800; ++k)
+            y = p.processSample (0.3 * std::sin (0.03 * k));
+        CHECK (std::isfinite (y));
+        CHECK (p.currentDiode() == wdf::DiodeType::Ge1N34A);
+        CHECK (! p.isSwitchingDiode());
+        CHECK (gAllocations == before);
+    }
+}
+
 int main()
 {
     testLambertW();
     testDiodeSolver();
     testClipper();
+    testPedal();
 
     std::printf ("%d checks, %d failures\n", gChecks, gFailures);
     return gFailures == 0 ? 0 : 1;
