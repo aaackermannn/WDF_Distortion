@@ -2,7 +2,7 @@
 
 Offline experiments that validate and compare the models. Each experiment gets its own folder with its script, figures and a short write-up of the results.
 
-**Status:** environment ready; experiments not started.
+**Status:** reference model reproduced and error spikes explained (phase 1). Other experiments not started.
 
 ## Environment
 
@@ -17,10 +17,10 @@ analysis/.venv/Scripts/python -m pip install -r analysis/requirements.txt
 
 - [x] **Environment** — venv with numpy, scipy, h5py, matplotlib, soundfile
 
-## Planned experiments
+## Experiments
 
-- [ ] **Reference check** — re-run `../reference/Code/finalCode.m` and reproduce the published MSE against the Simscape ground truth
-- [ ] **Error spikes** — explain the periodic error spikes (~every 12.57 ms) noted in the reference README
+- [x] **Reference check** — [`reference_model/`](reference_model): Python port of `finalCode.m` reproduces the published MSE (2.094051e-07 vs 2.0941e-07, 0.002 %)
+- [x] **Error spikes** — [`reference_model/FINDINGS.md`](reference_model/FINDINGS.md): the spikes come every 12.5 ms exactly and sit in the Simscape output (backward Euler, 1 Newton iteration), not in the WDF
 - [ ] **Nonlinear solvers** — Lambert W vs. Newton–Raphson vs. table lookup: accuracy against Simscape and CPU cost
 - [ ] **Aliasing** — spectra of a high-frequency sine at 1x / 2x / 4x / 8x oversampling, aliasing level in dB
 - [ ] **Plugin vs. reference** — the C++ plugin's offline render compared with the MATLAB output

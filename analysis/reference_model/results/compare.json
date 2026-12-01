@@ -1,0 +1,16 @@
+{
+  "samples": 96001,
+  "fs_hz": 96000,
+  "max_abs_time_mismatch_s": 0.0,
+  "mse": 2.094051066656784e-07,
+  "published_mse": 2.0941e-07,
+  "mse_relative_difference": 2.3367242832670433e-05,
+  "max_abs_error_v": 0.014605111467036656,
+  "rms_error_v": 0.00045760802731778906,
+  "Z1_ohm": 2551.424241433925,
+  "lambert_x_range": [
+    0.00014191066890308524,
+    109.7384437207178
+  ],
+  "lambert_fritsch_vs_scipy_max_rel_err": 1.8182813552695745e-15
+}

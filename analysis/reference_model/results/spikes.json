@@ -1,0 +1,108 @@
+{
+  "simscape": {
+    "solver": "ode1be",
+    "fixed_step": "1/96e3",
+    "newton_iterations_per_step": "1",
+    "diode_model": "ee.enum.diode.modelType.exponential",
+    "diode_IS": "2.52e-9",
+    "diode_N": "1.752",
+    "diode_RS": "0",
+    "diode_CJ": "0",
+    "diode_Tmeas_degC": "27",
+    "source_amp": "1.5",
+    "source_frequency": "440"
+  },
+  "spikes": {
+    "samples_per_period": 218.1818181818182,
+    "exact_source_zero_samples": 80,
+    "spike_period_samples": [
+      1200
+    ],
+    "spike_period_ms": 12.499999999999998,
+    "abs_error_at_spike_mV": [
+      14.601895794563823,
+      14.605111467036656
+    ],
+    "startup_error_n1_to_n4_mV": [
+      -3.563796513898902,
+      -1.0648114283000818,
+      -0.3224829194019285,
+      -0.07371014417040245
+    ],
+    "samples_with_abs_error_over_1mV": 239,
+    "of_them_inside_spike_windows": 239,
+    "mse_all": 2.094051066656784e-07,
+    "mse_outside_spike_windows": 1.2915769794196634e-08,
+    "share_of_mse_from_spike_windows": 0.9387327951861394,
+    "share_of_samples_in_spike_windows": 0.006666597222945594,
+    "max_abs_error_outside_windows_mV": 0.3346141458979157,
+    "max_abs_error_mV_by_zero_crossing_offset": {
+      "0.0000": 14.605111467036656,
+      "0.0909": 0.07522593727471438,
+      "0.1818": 0.08291282396269417,
+      "0.2727": 0.07474864785092517,
+      "0.3636": 0.08392379815344575,
+      "0.4545": 0.07413232057049135,
+      "0.5455": 0.08511585878351324,
+      "0.6364": 0.07362643281813575,
+      "0.7273": 0.08656365059284132,
+      "0.8182": 0.0725398901771368,
+      "0.9091": 0.08775758351267648
+    }
+  },
+  "decay": {
+    "tau_s": 5.0002499875006254e-06,
+    "predicted_ratio_backward_euler": 0.3243352805016965,
+    "predicted_ratio_trapezoidal": -0.020383175538964945,
+    "measured_ratio_err_wdf_trap_mean": [
+      0.3255942443128114,
+      0.3303039999317465,
+      0.34654022447767446
+    ],
+    "measured_ratio_err_wdf_be_mean": [
+      0.3240702354990668,
+      0.3241125657789719,
+      0.3230151243320199
+    ]
+  },
+  "h_sign": {
+    "abs_b1_at_spike_samples_V": [
+      0.025902495909560966,
+      0.03500818691593017
+    ],
+    "sign_changes_of_b1": 880,
+    "smallest_nonzero_abs_b1_V": 0.0002178865321917278,
+    "abs_error_at_that_sample_mV": 0.013797548638386746,
+    "diode_continuity_f_of_plus_minus_1e-12": [
+      9.997162535193942e-13,
+      -9.997162535193942e-13
+    ]
+  },
+  "h_lambert": {
+    "threshold_in_source": 1e-11,
+    "iterations_histogram": {
+      "2": 96001
+    },
+    "max_abs_dvout_fritsch_vs_scipy_V": 2.220446049250313e-16,
+    "max_abs_dvout_fritsch_vs_threshold0_V": 2.220446049250313e-16
+  },
+  "h_timegrid": {
+    "max_abs_t_minus_t_gt_s": 0.0,
+    "gt_dt_min_s": 1.0416666666568375e-05,
+    "gt_dt_max_s": 1.0416666666679397e-05
+  },
+  "discretization": {
+    "reference": "WDF trapezoidal at 16x96 kHz",
+    "mse_wdf_Lx_vs_reference": {
+      "1": 3.0092831342470696e-11,
+      "2": 1.117369520628932e-12,
+      "4": 5.923782476573224e-14,
+      "8": 2.333590874243796e-15
+    },
+    "mse_gt_vs_reference": 2.0943240576400543e-07,
+    "mse_gt_vs_reference_outside_windows": 1.2969011363634381e-08,
+    "mse_wdf_be_96k_vs_reference": 1.676430584585485e-08,
+    "mse_wdf_be_96k_vs_gt": 2.471563197036312e-07,
+    "mse_wdf_be_96k_vs_gt_outside_windows": 5.187306759579561e-08
+  }
+}
