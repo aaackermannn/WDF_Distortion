@@ -24,5 +24,20 @@ All modifications are by **aaackermannn**.
 | 2026-12-01 | Phase 5 — oversampling 1x/2x/4x/8x of the whole pedal (`juce::dsp::Oversampling`, latency reported to the host) in `plugin/src/PluginProcessor.*`; offline render and CPU timing program `plugin/tests/render_aliasing.cpp`; aliasing analysis, figures and README in `analysis/aliasing/`. |
 | 2026-12-01 | Phase 6 — diode solvers in `plugin/src/wdf/DiodeSolvers.*`: Wright Omega ω3 / ω4 with the fast log / exp splines (formulas and constants from D'Angelo, Gabrielli, Turchet, DAFx-19, CC BY 3.0), Newton–Raphson, lookup table; build-time solver choice (`WDF_DIODE_SOLVER`, default table); benchmark `plugin/tests/bench_solvers.cpp`; comparison in `analysis/solvers/`. |
 | 2026-12-01 | Phase 7 — custom editor `plugin/src/PluginEditor.*` (LookAndFeel, knobs, segmented switches, peak meters fed by the processor), offscreen snapshot / smoke test `plugin/tests/render_editor.cpp`, screenshot `docs/images/editor.png`. |
+| 2026-12-01 | Phase 8 — documentation: new top-level `README.md` (results, build instructions, limitations, references, licenses); listening-example pipeline `plugin/tests/render_audio.cpp` and `analysis/audio_examples/make_examples.py`, with a generated (Karplus–Strong) example set; this third-party section. |
 
 Files added later in `plugin/` and `analysis/` are original work by aaackermannn unless their header says otherwise. Any file ported from `reference/` names its source in its header.
+
+## Third-party components and sources
+
+| Component | Where | License / terms |
+|---|---|---|
+| JUCE 8.0.17 | `plugin/lib/JUCE` (git submodule, unmodified) | Dual-licensed AGPLv3 / commercial JUCE 8 licence. This project uses it under the **AGPLv3**, which is compatible with the GPL-3.0 (GPL-3.0 §13). Binaries of the plugin therefore combine GPL-3.0 and AGPL-3.0 code. |
+| VST3 SDK (bundled with JUCE) | `plugin/lib/JUCE/modules/juce_audio_processors_headless/format_types/VST3_SDK` | MIT (Steinberg Media Technologies GmbH, 2025) |
+| Other JUCE dependencies | see `plugin/lib/JUCE/LICENSE.md` | various permissive licenses (Apache 2.0, BSD, MIT, zlib, ISC) |
+| Python packages (numpy, scipy, h5py, matplotlib, soundfile) | installed into `analysis/.venv` from `analysis/requirements.txt`, not redistributed | their own licenses |
+| Wright Omega and fast log / exp approximations | `plugin/src/wdf/DiodeSolvers.cpp` (re-implemented from the paper's equations) | S. D'Angelo, L. Gabrielli, L. Turchet, DAFx-19, CC BY 3.0 |
+| Pedal component values | `plugin/src/pedal/PedalCircuit.h`, `analysis/pedal/circuit.py` | from ElectroSmash, *MXR Distortion + Analysis* (the page states its material may be copied, shared and remixed) |
+| 1N34A diode parameters | `plugin/src/wdf/DiodeModels.h` | measured values published by B. H. Tongue (Article #16), cited |
+
+"MXR" and "Distortion+" are names of the original product, used here only to identify the circuit that is modelled. This project is not affiliated with their owners.

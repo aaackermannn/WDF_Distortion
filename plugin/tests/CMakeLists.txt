@@ -104,3 +104,16 @@ target_link_libraries(wdf_render_editor PRIVATE
     juce::juce_dsp
     juce::juce_recommended_config_flags)
 add_test(NAME wdf_editor_smoke COMMAND wdf_render_editor "${CMAKE_CURRENT_BINARY_DIR}/editor.png")
+
+# Phase 8: listening examples (not a test; run by analysis/audio_examples/make_examples.py).
+add_executable(wdf_render_audio render_audio.cpp "${PROJECT_SOURCE_DIR}/src/PluginProcessor.cpp" "${PROJECT_SOURCE_DIR}/src/PluginEditor.cpp")
+target_compile_definitions(wdf_render_audio PRIVATE
+    JucePlugin_Name="WDF Distortion+"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(wdf_render_audio PRIVATE
+    wdf_core
+    juce::juce_audio_utils
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
