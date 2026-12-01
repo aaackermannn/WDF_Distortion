@@ -4,6 +4,7 @@
 
 Usage:
   python make_examples.py --synthetic            # generated plucked-string riff
+  python make_examples.py --freepats <dir>       # fragment built from FreePats DI notes
   python make_examples.py <di.wav> <set-name>    # a guitar DI recording
 
 Runs the C++ program wdf_render_audio (plugin/build/tests/Release), which
@@ -17,6 +18,14 @@ The synthetic source is a Karplus-Strong plucked string (K. Karplus, A. Strong,
 "Digital Synthesis of Plucked-String and Drum Timbres", Computer Music
 Journal 7(2), 1983) playing power chords. It is generated here, so it carries
 no third-party rights, but it is not a real guitar.
+
+The FreePats source is a fragment assembled from single-note direct (DI)
+recordings of a Fender electric guitar: "FSBS Electric Guitar Direct" by
+FreePats (freepats.zenvoid.org), CC0 1.0, files <note>_01.wav of the six open
+strings from github.com/freepats/electric-guitar-FSBS-direct. FreePats
+normalises every note to 0 dBFS, so each note is scaled to 0.1 V peak
+(200 mVpp), the upper end of the "standard guitar signal (100 - 200mVpp)"
+quoted by ElectroSmash's analysis of the pedal.
 """
 
 import csv
@@ -71,9 +80,50 @@ def synthetic_riff(fs=48000):
     return 0.2 * total / np.max(np.abs(total))  # 0.2 V peak: a single-coil-ish DI level
 
 
+OPEN_STRINGS = ["E2_s1_01", "A2_s2_01", "D3_s3_01", "G3_s4_01", "B3_s5_01", "E4_s6_01"]
+NOTE_PEAK_V = 0.1
+
+
+def freepats_fragment(directory, fs=48000):
+    """Strum of the six open strings, an eighth-note riff on the low strings, final strum (about 12 s)."""
+    notes = {}
+    for name in OPEN_STRINGS:
+        x, rate = sf.read(Path(directory) / f"{name}.wav", dtype="float64")
+        if rate != fs:
+            raise SystemExit(f"{name}: expected {fs} Hz, got {rate}")
+        notes[name[:2]] = NOTE_PEAK_V * x / np.max(np.abs(x))
+
+    total = np.zeros(int(12.5 * fs))
+
+    def place(note, t, length, fade=0.05):
+        x = notes[note][: int(length * fs)].copy()
+        n_fade = int(fade * fs)
+        x[-n_fade:] *= np.linspace(1, 0, n_fade)
+        a = int(t * fs)
+        total[a:a + x.size] += x[: total.size - a]
+
+    def strum(t, length, gap=0.012, order=("E2", "A2", "D3", "G3", "B3", "E4")):
+        for k, note in enumerate(order):
+            place(note, t + k * gap, length - k * gap, fade=0.3)
+
+    strum(0.0, 3.0)
+    riff = ["E2", "E2", "A2", "E2", "D3", "E2", "A2", "G3"]
+    eighth = 0.25  # 120 BPM
+    for rep in range(2):
+        for k, note in enumerate(riff):
+            place(note, 3.2 + (rep * len(riff) + k) * eighth, eighth * 0.92, fade=0.02)  # palm-muted
+    strum(7.4, 5.0)
+    return total
+
+
 def main():
     args = sys.argv[1:]
-    if args and args[0] == "--synthetic":
+    if len(args) == 2 and args[0] == "--freepats":
+        name = "freepats_di"
+        WORK.mkdir(parents=True, exist_ok=True)
+        source = WORK / "freepats_fragment.wav"
+        sf.write(source, freepats_fragment(args[1]), 48000, subtype="FLOAT")
+    elif args and args[0] == "--synthetic":
         name = "synthetic"
         WORK.mkdir(parents=True, exist_ok=True)
         source = WORK / "synthetic_riff.wav"
@@ -123,7 +173,7 @@ def plot_waveforms(render_dir, out_dir):
     fig, ax = plt.subplots(figsize=(8, 3.6))
     for i, key in enumerate(["dry", "ge_dist10", "si_dist6"]):
         x, fs = sf.read(render_dir / f"{key}.wav", dtype="float64")
-        a = int(0.75 * fs)
+        a = int((4.0 if "freepats" in str(render_dir) else 0.75) * fs)
         seg = x[a:a + int(0.025 * fs)]
         t = np.arange(seg.size) / fs * 1e3
         ax.plot(t, seg, color=plot_style.SERIES[i], linewidth=1.3, label=PRESETS[key])

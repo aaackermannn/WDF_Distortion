@@ -25,6 +25,7 @@ All modifications are by **aaackermannn**.
 | 2026-12-01 | Phase 6 — diode solvers in `plugin/src/wdf/DiodeSolvers.*`: Wright Omega ω3 / ω4 with the fast log / exp splines (formulas and constants from D'Angelo, Gabrielli, Turchet, DAFx-19, CC BY 3.0), Newton–Raphson, lookup table; build-time solver choice (`WDF_DIODE_SOLVER`, default table); benchmark `plugin/tests/bench_solvers.cpp`; comparison in `analysis/solvers/`. |
 | 2026-12-01 | Phase 7 — custom editor `plugin/src/PluginEditor.*` (LookAndFeel, knobs, segmented switches, peak meters fed by the processor), offscreen snapshot / smoke test `plugin/tests/render_editor.cpp`, screenshot `docs/images/editor.png`. |
 | 2026-12-01 | Phase 8 — documentation: new top-level `README.md` (results, build instructions, limitations, references, licenses); listening-example pipeline `plugin/tests/render_audio.cpp` and `analysis/audio_examples/make_examples.py`, with a generated (Karplus–Strong) example set; this third-party section. |
+| 2026-12-01 | Phase 8 — listening examples from a real guitar DI signal (`analysis/audio_examples/freepats_di/`), assembled from FreePats CC0 single-note recordings. |
 
 Files added later in `plugin/` and `analysis/` are original work by aaackermannn unless their header says otherwise. Any file ported from `reference/` names its source in its header.
 
@@ -38,6 +39,7 @@ Files added later in `plugin/` and `analysis/` are original work by aaackermannn
 | Python packages (numpy, scipy, h5py, matplotlib, soundfile) | installed into `analysis/.venv` from `analysis/requirements.txt`, not redistributed | their own licenses |
 | Wright Omega and fast log / exp approximations | `plugin/src/wdf/DiodeSolvers.cpp` (re-implemented from the paper's equations) | S. D'Angelo, L. Gabrielli, L. Turchet, DAFx-19, CC BY 3.0 |
 | Pedal component values | `plugin/src/pedal/PedalCircuit.h`, `analysis/pedal/circuit.py` | from ElectroSmash, *MXR Distortion + Analysis* (the page states its material may be copied, shared and remixed) |
+| Guitar DI notes used for `analysis/audio_examples/freepats_di/` | downloaded at build time into `plugin/build/` (not in the repository); only the processed examples are committed | *FSBS Electric Guitar Direct* by FreePats, CC0 1.0 (github.com/freepats/electric-guitar-FSBS-direct, commit 4c1d546) |
 | 1N34A diode parameters | `plugin/src/wdf/DiodeModels.h` | measured values published by B. H. Tongue (Article #16), cited |
 
 "MXR" and "Distortion+" are names of the original product, used here only to identify the circuit that is modelled. This project is not affiliated with their owners.

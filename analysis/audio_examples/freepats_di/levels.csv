@@ -1,0 +1,6 @@
+file,settings,raw_peak_dbfs,raw_rms_dbfs,gain_applied_db
+dry.flac,"input, unprocessed",-10.49,-29.11,9.11
+ge_dist3.flac,"Ge 1N34A, Distortion 3, Output 10, 4x",-16.25,-27.75,7.75
+ge_dist6.flac,"Ge 1N34A, Distortion 6, Output 10, 4x",-13.97,-21.77,1.77
+ge_dist10.flac,"Ge 1N34A, Distortion 10, Output 10, 4x",-11.53,-16.66,-3.34
+si_dist6.flac,"Si 1N914, Distortion 6, Output 10, 4x",-5.65,-13.49,-6.51

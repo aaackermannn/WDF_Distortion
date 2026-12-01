@@ -16,6 +16,10 @@ All files of a set are **loudness-matched to −20 dBFS RMS** (16-bit FLAC), so 
 
 ## Sets
 
+- [`freepats_di/`](freepats_di) — **real guitar DI**: a 12 s fragment (strum of the six open strings, an eighth-note riff on the low strings, final strum) assembled from single-note direct recordings of a Fender electric guitar. Source: *FSBS Electric Guitar Direct* by FreePats (<https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html>), **CC0 1.0**, files `E2_s1_01`, `A2_s2_01`, `D3_s3_01`, `G3_s4_01`, `B3_s5_01`, `E4_s6_01` from <https://github.com/freepats/electric-guitar-FSBS-direct> at commit `4c1d54601836c3e1a262b0bb0f3dea0c0a881ad3`.
+  - FreePats normalises every note to 0 dBFS, so each note was scaled to **0.1 V peak (200 mVpp)**. That is the upper end of the "standard guitar signal (100 - 200mVpp)" quoted in ElectroSmash's analysis of the pedal.
+  - The fragment is built from separate notes, not played as one take. Strings therefore do not interact, and the rhythm is exact.
+  - [`freepats_di/waveforms.png`](freepats_di/waveforms.png) shows the raw output levels of an excerpt.
 - [`synthetic/`](synthetic) — a **generated** Karplus–Strong power-chord riff (E5 G5 A5 C5 D5 E5), 0.2 V peak at 48 kHz. It needs no third-party audio and is fully reproducible, but it is **not a real guitar**: there are no pickups and no playing dynamics. [`synthetic/waveforms.png`](synthetic/waveforms.png) shows the raw output levels of an excerpt.
 
 ## Reproduce / add a guitar DI
@@ -23,6 +27,7 @@ All files of a set are **loudness-matched to −20 dBFS RMS** (16-bit FLAC), so 
 ```
 cmake --build plugin/build --config Release --target wdf_render_audio
 analysis/.venv/Scripts/python analysis/audio_examples/make_examples.py --synthetic
+analysis/.venv/Scripts/python analysis/audio_examples/make_examples.py --freepats <dir with the six FreePats notes>
 analysis/.venv/Scripts/python analysis/audio_examples/make_examples.py <guitar_di.wav> <set-name>
 ```
 

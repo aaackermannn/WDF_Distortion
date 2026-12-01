@@ -2,7 +2,7 @@
 
 Real-time C++ port of the WDF model in [`../reference/Code`](../reference/Code), packaged as a VST3 / Standalone plugin with JUCE.
 
-**Status:** phases 0–7 done — custom editor; the full pedal (op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch) with 1x / 2x / 4x / 8x oversampling and a choice of diode solvers (default: lookup table). Tested headless; frequency response, aliasing and solvers are measured in `analysis/`.
+**Status:** phases 0–8 done — custom editor; the full pedal (op-amp gain stage with *Distortion*, WDF clipping stage, *Output* pot, Si / Ge diode switch) with 1x / 2x / 4x / 8x oversampling and a choice of diode solvers (default: lookup table). Tested headless; frequency response, aliasing and solvers are measured in `analysis/`.
 
 ## Building
 

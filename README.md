@@ -87,9 +87,11 @@ CPU is measured with the table solver of phase 6, on one machine (Release, MSVC)
 
 The examples are in [`analysis/audio_examples/`](analysis/audio_examples). Each set has the dry signal and four presets (Ge at Distortion 3 / 6 / 10, Si at 6, all at 4×). They are loudness-matched to −20 dBFS RMS so that the settings can be compared by ear; the raw levels are listed in each `levels.csv`.
 
-The [`synthetic/`](analysis/audio_examples/synthetic) set uses a generated Karplus–Strong power-chord riff, **not a real guitar**.
+There are two sets:
+- [`freepats_di/`](analysis/audio_examples/freepats_di) — **a real guitar DI signal**: a fragment assembled from single-note direct recordings of a Fender guitar (FreePats, CC0), scaled to 200 mVpp per note;
+- [`synthetic/`](analysis/audio_examples/synthetic) — a generated Karplus–Strong riff, **not a real guitar**.
 
-<img src="analysis/audio_examples/synthetic/waveforms.png" width="60%">
+<img src="analysis/audio_examples/freepats_di/waveforms.png" width="60%">
 
 ## Building and testing
 
@@ -144,6 +146,7 @@ Every analysis has its own README with the commands to regenerate its figures.
 12. B. H. Tongue, "A Procedure for Measuring the Saturation Current and Ideality Factor of a Diode, along with Measurements on various diodes," Article #16, and "Measurement of the Sensitivity of a Crystal Radio Set …," Article #27. <https://njarc.org/archived_sites/bentongue.com/www.bentongue.com/xtalset/xtalset.html>
 13. Microsemi, *Gold Bonded 1N34A Germanium Diodes*, datasheet.
 14. K. Karplus, A. Strong, "Digital synthesis of plucked-string and drum timbres," *Computer Music Journal*, vol. 7, no. 2, 1983.
+15. FreePats, *FSBS Electric Guitar Direct* (CC0 1.0), <https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html>.
 
 ## License
 
